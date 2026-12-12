@@ -9,14 +9,14 @@ var health = 100.0
 var money = 500
 var wanted = 0
 var in_house = false
-var fade_screen: CanvasLayer
 
 func _ready():
 	camera = $Camera3D
+	camera.position = Vector3(0, 1.6, 0) # Глаза школьника
 	# Создаем затемнение
-	fade_screen = CanvasLayer.new()
-	fade_screen.set_script(load("res://FadeScreen.gd"))
-	add_child(fade_screen)
+	var fade = CanvasLayer.new()
+	fade.set_script(load("res://FadeScreen.gd"))
+	add_child(fade)
 
 func _physics_process(delta):
 	if not in_house:
@@ -39,31 +39,3 @@ func _input(event):
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		camera.rotate_x(-event.relative.y * mouse_sensitivity)
 		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
-
-func _unhandled_input(event):
-	if event.is_action_pressed("interact"):
-		interact()
-
-func interact():
-	var space_state = get_world_3d().direct_space_state
-	var query = PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * 3.0)
-	query.exclude = [self.get_rid()]
-	var result = space_state.intersect_ray(query)
-	
-	if result:
-		var target = result.collider
-		if target.name == "HomeDoor":
-			enter_house()
-
-func enter_house():
-	# 1. Затемняем экран
-	await fade_screen.fade_out(0.5)
-	
-	# 2. Телепортируем игрока (внутрь дома)
-	in_house = true
-	global_position = Vector3(0, 100, 0) # Телепорт в дом
-	print("Ты вошел в дом.")
-	
-	# 3. Ждем секунду и осветляем
-	await get_tree().create_timer(0.2).timeout
-	await fade_screen.fade_in(0.5)

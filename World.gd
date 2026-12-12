@@ -5,6 +5,7 @@ var ui_label_health: Label
 var ui_label_wanted: Label
 var menu_camera: Camera3D
 var main_menu: CanvasLayer
+var loading_screen: CanvasLayer
 
 # Словарь для хранения загруженных моделей
 var models = {}
@@ -14,9 +15,18 @@ func _ready():
 	ui_label_health = $UI/Panel/HealthLabel
 	ui_label_wanted = $UI/Panel/WantedLabel
 	
+	# СКРЫВАЕМ ИНТЕРФЕЙС И ИГРОКА
 	$UI.hide()
 	$Player.hide()
 	$Player.set_physics_process(false)
+	
+	# ВКЛЮЧАЕМ ЗАГРУЗОЧНЫЙ ЭКРАН
+	loading_screen = CanvasLayer.new()
+	loading_screen.set_script(load("res://LoadingScreen.gd"))
+	add_child(loading_screen)
+	
+	# ЖДЕМ 2 СЕКУНДЫ (имитация загрузки) И ГЕНЕРИРУЕМ МИР
+	await get_tree().create_timer(2.0).timeout
 	
 	setup_environment()
 	load_models()
@@ -30,6 +40,10 @@ func _ready():
 		add_child(grass_gen)
 		grass_gen.generate_grass(grass_scene, 2000, 3000) # 3000 кустов по всей карте
 	
+	# УБИРАЕМ ЗАГРУЗОЧНЫЙ ЭКРАН
+	loading_screen.queue_free()
+	
+	# НАСТРАИВАЕМ КАМЕРУ ДЛЯ МЕНЮ
 	menu_camera = Camera3D.new()
 	menu_camera.position = Vector3(0, 300, 300)
 	add_child(menu_camera)
@@ -110,7 +124,7 @@ func spawn_model(model_name: String, pos: Vector3, scale_vec: Vector3):
 		
 	var body = StaticBody3D.new()
 	body.position = pos
-	body.name = model_name # Даем имя, чтобы двери можно было искать по имени
+	body.name = model_name
 	
 	var mesh_inst = MeshInstance3D.new()
 	mesh_inst.mesh = models[model_name].duplicate()
@@ -120,7 +134,6 @@ func spawn_model(model_name: String, pos: Vector3, scale_vec: Vector3):
 	var col = CollisionShape3D.new()
 	var shape = BoxShape3D.new()
 	
-	# Если это здание - делаем большую коллизию, если мелочь - маленькую
 	if ["house", "school", "shop", "business", "pawnshop"].has(model_name):
 		shape.size = Vector3(10 * scale_vec.x, 10 * scale_vec.y, 10 * scale_vec.z)
 		col.position = Vector3(0, 5 * scale_vec.y, 0)

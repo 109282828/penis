@@ -1,69 +1,94 @@
-[gd_scene load_steps=8 format=3]
+extends Node3D
 
-[ext_resource type="Script" path="res://SchoolInterior.gd" id="1"]
+var player_ref = null
+var lesson_active = false
+var lesson_timer = 600.0
+var principal_spawned = false
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
-[sub_resource type="StandardMaterial3D" id="mat_floor"]
-albedo_color = Color(0.6, 0.5, 0.4, 1) # Деревянный пол
-[sub_resource type="StandardMaterial3D" id="mat_wall"]
-albedo_color = Color(0.8, 0.8, 0.9, 1) # Светлые стены
-[sub_resource type="StandardMaterial3D" id="mat_desk"]
-albedo_color = Color(0.4, 0.2, 0.1, 1) # Коричневые парты
+func _ready():
+	player_ref = get_parent().get_node("Player")
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	print("=== ТЫ В ШКОЛЕ ===")
+	
+	# Генерируем туалет и кабинки
+	generate_toilet()
+	
+	spawn_principal()
+	ring_bell()
 
-[node name="SchoolInterior" type="Node3D"]
-script = ExtResource("1")
+func generate_toilet():
+	# Создаем пол туалета
+	var floor = MeshInstance3D.new()
+	var plane = PlaneMesh.new()
+	plane.size = Vector2(10, 10)
+	floor.mesh = plane
+	floor.position = Vector3(-10, 0, -10) # Туалет слева от коридора
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.4, 0.4, 0.4)
+	floor.material_override = mat
+	add_child(floor)
+	
+	# Создаем дверь туалета (чтобы игрок мог зайти)
+	var door = StaticBody3D.new()
+	door.name = "ToiletDoor"
+	var door_mesh = MeshInstance3D.new()
+	var door_box = BoxMesh.new()
+	door_box.size = Vector3(2, 3, 0.5)
+	door_mesh.mesh = door_box
+	door_mesh.position = Vector3(-10, 1.5, -5)
+	door.add_child(door_mesh)
+	var col = CollisionShape3D.new()
+	var shape = BoxShape3D.new()
+	shape.size = Vector3(2, 3, 0.5)
+	col.shape = shape
+	door.add_child(col)
+	add_child(door)
+	
+	# Создаем кабинки
+	for i in range(3):
+		var cabin = StaticBody3D.new()
+		cabin.name = "ToiletCabin"
+		cabin.position = Vector3(-12 + (i * 2), 1, -12)
+		
+		var cabin_mesh = MeshInstance3D.new()
+		var box = BoxMesh.new()
+		box.size = Vector3(1.5, 2.5, 1.5)
+		cabin_mesh.mesh = box
+		var cabin_mat = StandardMaterial3D.new()
+		cabin_mat.albedo_color = Color(0.1, 0.2, 0.5) # Синие кабинки
+		cabin_mesh.material_override = cabin_mat
+		cabin.add_child(cabin_mesh)
+		
+		var cabin_col = CollisionShape3D.new()
+		var cabin_shape = BoxShape3D.new()
+		cabin_shape.size = Vector3(1.5, 2.5, 1.5)
+		cabin_col.shape = cabin_shape
+		cabin.add_child(cabin_col)
+		
+		add_child(cabin)
+	print("Туалет с кабинками сгенерирован.")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 10, 0)
-shadow_enabled = true
+func spawn_principal():
+	if principal_spawned: return
+	print("Директор начал патрулирование.")
+	var principal = CharacterBody3D.new()
+	principal.name = "Principal"
+	principal.set_script(load("res://Principal.gd"))
+	principal.position = Vector3(0, 1, -5)
+	
+	var col = CollisionShape3D.new()
+	var shape = CapsuleShape3D.new()
+	col.shape = shape
+	principal.add_child(col)
+	
+	add_child(principal)
+	principal_spawned = true
 
-[node name="Floor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-use_collision = true
-size = Vector3(20, 1, 20)
-material = SubResource("mat_floor")
-
-[node name="Walls" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -10)
-use_collision = true
-size = Vector3(20, 4, 1)
-material = SubResource("mat_wall")
-
-# ПАРТЫ
-[node name="Desk1" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.5, 0)
-use_collision = true
-size = Vector3(1, 1, 2)
-material = SubResource("mat_desk")
-name = "Desk"
-
-[node name="Desk2" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-use_collision = true
-size = Vector3(1, 1, 2)
-material = SubResource("mat_desk")
-name = "Desk"
-
-[node name="Desk3" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.5, 0)
-use_collision = true
-size = Vector3(1, 1, 2)
-material = SubResource("mat_desk")
-name = "Desk"
-
-# ДВЕРЬ ВЫХОДА
-[node name="ClassDoor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 10)
-use_collision = true
-size = Vector3(2, 3, 0.5)
-material = SubResource("mat_wall")
-name = "ClassDoor"
-
-[node name="Player" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
-shape = SubResource("BoxShape3D_1")
-
-[node name="Camera3D" type="Camera3D" parent="Player"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+func ring_bell():
+	print("=== ЗВОНОК! Урок начался. ===")
+	await get_tree().create_timer(20.0).timeout
+	lesson_active = true
+	print("Урок начался (10 минут).")
+	await get_tree().create_timer(lesson_timer).timeout
+	lesson_active = false
+	print("=== УРОК ЗАКОНЧИЛСЯ. ПЕРЕМЕНА! ===")

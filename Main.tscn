@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://World.gd" id="1"]
 [ext_resource type="Script" path="res://Player.gd" id="2"]
 [ext_resource type="PackedScene" path="res://NPC.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://UI.tscn" id="4"]
+[ext_resource type="Script" path="res://Car.gd" id="5"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 
@@ -28,6 +29,7 @@ size = Vector3(10, 10, 10)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.5, 5)
 use_collision = true
 size = Vector3(2, 1, 4)
+script = ExtResource("5")
 
 [node name="Shop" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1, -5)
@@ -36,6 +38,11 @@ size = Vector3(2, 2, 2)
 
 [node name="School" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 2, -15)
+use_collision = true
+size = Vector3(6, 4, 6)
+
+[node name="Business" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2, -15)
 use_collision = true
 size = Vector3(6, 4, 6)
 

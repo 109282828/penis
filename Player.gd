@@ -9,32 +9,21 @@ var health = 100.0
 var money = 1000
 var wanted = 0
 var grade = 5
-var is_seated = false
-
-# РАБОТА
-var current_job = "Безработный"
-var job_salary = 0
-var work_timer = 0.0
-var is_working = false
-
-# БИЗНЕС
-var has_business = false
-var business_timer = 0.0
-var business_income = 100.0 # 100 рублей каждые 10 секунд
+var in_apartment = false
+var loot_bag = []
 
 func _ready():
 	camera = $Camera3D
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	load_game()
 	
-	# Создаем телефон
-	var phone = Node3D.new()
-	phone.set_script(load("res://Phone.gd"))
-	phone.name = "Phone"
-	add_child(phone)
+	# UI взлома
+	var lock_ui = CanvasLayer.new()
+	lock_ui.set_script(load("res://Lockpick.gd"))
+	lock_ui.name = "LockpickUI"
+	add_child(lock_ui)
 
 func _physics_process(delta):
-	if not is_seated and not in_jail:
+	if not in_jail and not in_apartment:
 		if not is_on_floor():
 			velocity.y -= 9.8 * delta
 		if Input.is_action_just_pressed("ui_accept") and is_on_floor():
@@ -48,32 +37,12 @@ func _physics_process(delta):
 			velocity.x = move_toward(velocity.x, 0, SPEED)
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
-	
-	# ЗАРПЛАТА КАЖДЫЙ ЧАС
-	if current_job != "Безработный" and is_working:
-		work_timer += delta
-		if work_timer >= 3600.0: # 1 час реального времени
-			money += job_salary
-			work_timer = 0.0
-			print("Ты получил зарплату: +", job_salary, " Р")
-
-	# ПАССИВНЫЙ ДОХОД
-	if has_business:
-		business_timer += delta
-		if business_timer >= 10.0:
-			money += business_income
-			business_timer = 0.0
-			print("Бизнес принес прибыль: +", business_income, " Р")
-
-func _input(event):
-	if event is InputEventMouseMotion:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		camera.rotate_x(-event.relative.y * mouse_sensitivity)
-		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
 
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
+	if event is InputEventKey and event.pressed and event.keycode == KEY_B and in_apartment:
+		exit_apartment()
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -83,20 +52,19 @@ func interact():
 	
 	if result:
 		var target = result.collider
-		if target.name == "WorkBuilding":
-			is_working = true
-			print("Ты на рабочем месте. ЗП капает.")
-		elif target.name == "BusinessBuilding":
-			buy_business()
+		if target.name == "ApartmentDoor":
+			get_node("LockpickUI").start_pick()
+		elif target.name == "Loot" and in_apartment:
+			loot_bag.append(target.get_meta("item_name", "Хлам"))
+			print("Ты взял: ", target.get_meta("item_name", "Хлам"))
+			target.queue_free()
 
-func buy_business():
-	if has_business:
-		print("У тебя уже есть бизнес!")
-		return
-		
-	if money >= 10000:
-		money -= 10000
-		has_business = true
-		print("Ты купил бизнес за 10000 Р! Теперь он приносит 100 Р каждые 10 сек.")
-	else:
-		print("Не хватает денег на бизнес! Нужно 10000 Р.")
+func enter_apartment():
+	in_apartment = true
+	print("Ты внутри квартиры.")
+	global_position = Vector3(0, 100, 0) # Телепорт в интерьер
+
+func exit_apartment():
+	in_apartment = false
+	print("Ты вышел из квартиры.")
+	global_position = Vector3(-50, 2, -50) # Возврат к двери

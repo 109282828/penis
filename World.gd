@@ -12,14 +12,12 @@ var ui_label_weapon: Label
 
 var police_spawned = false
 var police_instance = null
+var helicopter_spawned = false
+var helicopter_instance = null
 
-# --- СЕТЬ ---
 var peer = ENetMultiplayerPeer.new()
-var is_host = false
-var room_code = ""
 
 func _ready():
-	# Подключаем UI
 	ui_label_money = $UI/MoneyLabel
 	ui_label_health = $UI/HealthLabel
 	ui_label_hunger = $UI/HungerLabel
@@ -30,37 +28,42 @@ func _ready():
 	ui_label_apt = $UI/AptLabel
 	ui_label_weapon = $UI/WeaponLabel
 	
-	# Показываем меню (Одиночная / Мультиплеер)
+	# Показываем меню при запуске
 	show_main_menu()
 
 func show_main_menu():
-	# Создаем меню программно
 	var menu = CanvasLayer.new()
 	menu.name = "MainMenu"
 	add_child(menu)
 	
 	var panel = Panel.new()
-	panel.position = Vector2(500, 300)
+	panel.position = Vector2(get_viewport().size.x / 2 - 200, get_viewport().size.y / 2 - 150)
 	panel.size = Vector2(400, 300)
 	menu.add_child(panel)
 	
+	var title = Label.new()
+	title.text = "NeroxLife"
+	title.position = Vector2(150, 20)
+	title.add_theme_font_size_override("font_size", 32)
+	panel.add_child(title)
+	
 	var btn_single = Button.new()
 	btn_single.text = "Одиночная игра"
-	btn_single.position = Vector2(50, 50)
+	btn_single.position = Vector2(50, 80)
 	btn_single.size = Vector2(300, 50)
 	btn_single.pressed.connect(_on_single_player)
 	panel.add_child(btn_single)
 	
 	var btn_host = Button.new()
-	btn_host.text = "Создать комнату (Мультиплеер)"
-	btn_host.position = Vector2(50, 120)
+	btn_host.text = "Создать комнату"
+	btn_host.position = Vector2(50, 150)
 	btn_host.size = Vector2(300, 50)
 	btn_host.pressed.connect(_on_host_game)
 	panel.add_child(btn_host)
 	
 	var btn_join = Button.new()
 	btn_join.text = "Подключиться по коду"
-	btn_join.position = Vector2(50, 190)
+	btn_join.position = Vector2(50, 220)
 	btn_join.size = Vector2(300, 50)
 	btn_join.pressed.connect(_on_join_game)
 	panel.add_child(btn_join)
@@ -71,31 +74,21 @@ func _on_single_player():
 
 func _on_host_game():
 	$MainMenu.queue_free()
-	is_host = true
-	# Генерируем случайный код комнаты (порт от 7000 до 9000)
-	room_code = str(randi_range(7000, 9000))
-	print("Твоя комната создана! Код: ", room_code)
+	var room_code = str(randi_range(7000, 9000))
+	print("Твоя комната создана! Код для друга: ", room_code)
 	
-	peer.create_server(int(room_code), 2) # Макс 2 игрока
-	multiplayer.multiplayer_peer = peer
-	# Спавним второго игрока
-	spawn_player(multiplayer.get_unique_id())
+	if peer.create_server(int(room_code), 2) == OK:
+		multiplayer.multiplayer_peer = peer
+	else:
+		print("Ошибка создания сервера")
 
 func _on_join_game():
-	# Для теста просто просим ввести код в консоль
-	print("Введи код комнаты (пока в консоли): ")
-	# В реальности тут должен быть UI Input
-	# peer.create_client("IP_ДРУГА", int(room_code))
-	# multiplayer.multiplayer_peer = peer
+	$MainMenu.queue_free()
+	print("Введи код друга в консоли (пока не сделали UI для ввода)")
 
-func spawn_player(id):
-	# Тут логика спавна игрока по ID
-	pass
-
-# --- ОСТАЛЬНОЙ КОД (ОБНОВЛЕНИЕ UI, ПОЛИЦИЯ) ---
 func _process(delta):
 	var player = $Player
-	if player:
+	if player and not $MainMenu:
 		ui_label_money.text = "Деньги: " + str(player.money) + " Р"
 		ui_label_health.text = "Здоровье: " + str(int(player.health))
 		ui_label_hunger.text = "Голод: " + str(int(player.hunger))
@@ -119,10 +112,14 @@ func _process(delta):
 			ui_label_wanted.text = "РОЗЫСК: " + str(player.wanted)
 			if not police_spawned:
 				spawn_police()
+			if player.wanted >= 5 and not helicopter_spawned:
+				spawn_helicopter()
 		else:
 			ui_label_wanted.text = "Розыск: нет"
 			if police_spawned:
 				despawn_police()
+			if helicopter_spawned:
+				despawn_helicopter()
 
 func spawn_police():
 	if ResourceLoader.exists("res://Police.tscn"):
@@ -139,3 +136,22 @@ func despawn_police():
 		police_instance.queue_free()
 		police_instance = null
 		police_spawned = false
+
+func spawn_helicopter():
+	var heli = Node3D.new()
+	var mesh = MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
+	heli.add_child(mesh)
+	heli.global_position = $Player.global_position + Vector3(0, 20, 0)
+	heli.set_script(load("res://Helicopter.gd"))
+	heli.target = $Player
+	add_child(heli)
+	helicopter_instance = heli
+	helicopter_spawned = true
+	print("Вертолет вызван!")
+
+func despawn_helicopter():
+	if helicopter_instance:
+		helicopter_instance.queue_free()
+		helicopter_instance = null
+		helicopter_spawned = false

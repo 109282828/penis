@@ -1,56 +1,55 @@
 extends Node
 
-var peer = ENetMultiplayerPeer.new()
+var socket: WebSocketPeer = WebSocketPeer.new()
+var room_code = ""
 var is_host = false
-var player_scene = preload("res://Player.tscn")
+var my_id = ""
+# Твоя ссылка с Render (wss:// для WebSocket)
+var server_url = "wss://penis-server.onrender.com/socket.io/?EIO=4&transport=websocket"
 
-func host_game(port: int):
-	var error = peer.create_server(port, 4) # До 4 игроков
-	if error != OK:
-		print("Ошибка создания сервера: ", error)
-		return
-	multiplayer.multiplayer_peer = peer
+func host_game():
+	socket.connect_to_url(server_url)
 	is_host = true
-	print("Сервер создан на порту: ", port)
-	
-	# Спавним хоста (себя)
-	spawn_player(multiplayer.get_unique_id())
+	print("Подключение к серверу (Хост)...")
 
-func join_game(ip: String, port: int):
-	var error = peer.create_client(ip, port)
-	if error != OK:
-		print("Ошибка подключения: ", error)
-		return
-	multiplayer.multiplayer_peer = peer
-	print("Подключение к ", ip, ":", port)
+func join_game(code: String):
+	room_code = code
+	socket.connect_to_url(server_url)
+	is_host = false
+	print("Подключение к комнате: ", code)
 
-func spawn_player(id: int):
-	var player = player_scene.instantiate()
-	player.name = str(id)
-	player.set_multiplayer_authority(id)
-	
-	# Если это мы, добавляем камеру и управление
-	if id == multiplayer.get_unique_id():
-		player.get_node("Camera3D").current = true
-		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	else:
-		player.get_node("Camera3D").queue_free() # Убираем камеру у других
-	
-	# Добавляем в мир
-	get_tree().current_scene.add_child(player)
+func _process(delta):
+	socket.poll()
+	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		while (socket.get_available_packet_count() > 0):
+			var packet = socket.get_packet().get_string_from_utf8()
+			handle_packet(packet)
 
-# Коллбеки сети
-func _on_peer_connected(id: int):
-	print("Игрок подключился: ", id)
-	if is_host:
-		spawn_player(id)
+func handle_packet(msg: String):
+	if msg.begins_with("0"): # Handshake
+		socket.send_text("40")
+		if is_host: 
+			socket.send_text('42["create_room"]')
+		else: 
+			socket.send_text('42["join_room",{"code":"' + room_code + '"}]')
+	elif msg.begins_with("42"):
+		var data_str = msg.substr(2)
+		var data = JSON.parse_string(data_str)
+		if data == null: return
+		
+		if data[0] == "room_created":
+			room_code = data[1].code
+			print("КОД КОМНАТЫ: ", room_code)
+			get_parent().show_room_code(room_code)
+		elif data[0] == "room_joined":
+			if data[1].success:
+				print("Ты подключился!")
+				get_parent().start_game()
+		elif data[0] == "player_moved":
+			var other = get_parent().get_node_or_null(data[1].id)
+			if other:
+				other.global_position = Vector3(data[1].x, data[1].y, data[1].z)
 
-func _on_peer_disconnected(id: int):
-	print("Игрок отключился: ", id)
-	var player = get_tree().current_scene.get_node_or_null(str(id))
-	if player:
-		player.queue_free()
-
-func _ready():
-	multiplayer.peer_connected.connect(_on_peer_connected)
-	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+func send_move(pos: Vector3):
+	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		socket.send_text('42["move",{"room":"' + room_code + '","x":' + str(pos.x) + ',"y":' + str(pos.y) + ',"z":' + str(pos.z) + '}]')

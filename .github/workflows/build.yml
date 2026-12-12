@@ -1,4 +1,4 @@
-name: Package Godot Project
+name: Build Godot Game
 
 on:
   push:
@@ -12,13 +12,28 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Zip Project
+      - name: Download Godot and Export Templates
         run: |
-          # Создаем архив со всеми файлами проекта
-          zip -r NeroxLife_Project.zip . -x "*.git*" -x "*.github*"
+          # Скачиваем движок
+          wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_linux.x86_64.zip
+          unzip Godot_v4.2.1-stable_linux.x86_64.zip
+          mv Godot_v4.2.1-stable_linux.x86_64 godot
+          chmod +x godot
+          
+          # Скачиваем шаблоны экспорта (без них не соберет .exe)
+          mkdir -p ~/.local/share/godot/export_templates/4.2.1.stable
+          wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_export_templates.tpz
+          unzip Godot_v4.2.1-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.2.1.stable
+          mv ~/.local/share/godot/export_templates/4.2.1.stable/templates/* ~/.local/share/godot/export_templates/4.2.1.stable/
+
+      - name: Export Game
+        run: |
+          mkdir -p build
+          # Запускаем экспорт
+          ./godot --headless --export-release "Windows Desktop" build/NeroxLife.exe
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NeroxLife-Project-Zip
-          path: NeroxLife_Project.zip
+          name: NeroxLife-Windows
+          path: build/

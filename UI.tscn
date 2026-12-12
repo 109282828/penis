@@ -10,10 +10,26 @@ offset_bottom = 100.0
 text = "Деньги: 500 Р"
 theme_override_font_sizes/font_size = 48
 
-[node name="TaxLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="."]
 offset_left = 50.0
 offset_top = 120.0
 offset_right = 400.0
 offset_bottom = 170.0
-text = "Налоги через: 60 сек"
+text = "Здоровье: 100"
+theme_override_font_sizes/font_size = 36
+
+[node name="HungerLabel" type="Label" parent="."]
+offset_left = 50.0
+offset_top = 170.0
+offset_right = 400.0
+offset_bottom = 220.0
+text = "Голод: 100"
+theme_override_font_sizes/font_size = 36
+
+[node name="FoodLabel" type="Label" parent="."]
+offset_left = 50.0
+offset_top = 220.0
+offset_right = 400.0
+offset_bottom = 270.0
+text = "Еда: 0 (F - съесть)"
 theme_override_font_sizes/font_size = 36

@@ -1,52 +1,52 @@
 extends CharacterBody3D
 
-var health = 50
-var is_mom = false
-var is_panic = false
-var panic_speed = 6.0
-var walk_speed = 2.0
-var walk_timer = 0.0
-var walk_direction = Vector3.ZERO
+var health = 100.0
+var is_dead = false
+var blood_particles_scene = null
+var body_part_scene = null
 
 func _ready():
-	if name == "Mom":
-		is_mom = true
-		health = 100
-	else:
-		# Задаем случайное начальное направление для прогулки
-		randomize_walk()
-
-func _physics_process(delta):
-	if is_panic:
-		# Убегаем от игрока, если он с оружием
-		var player = get_parent().get_node("Player")
-		if player:
-			var direction = (global_position - player.global_position).normalized()
-			velocity = direction * panic_speed
-			move_and_slide()
-	else:
-		if not is_mom:
-			# Обычная прогулка (рандомное блуждание)
-			walk_timer -= delta
-			if walk_timer <= 0:
-				randomize_walk()
-			
-			velocity = walk_direction * walk_speed
-			move_and_slide()
-
-func randomize_walk():
-	# Генерируем случайное направление (по X и Z)
-	walk_direction = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
-	# Меняем направление каждые 2-4 секунды
-	walk_timer = randf_range(2.0, 4.0)
-	# Поворачиваем NPC в сторону движения
-	if walk_direction != Vector3.ZERO:
-		look_at(global_position + walk_direction, Vector3.UP)
+	# Загружаем сцены (если они есть в проекте)
+	if ResourceLoader.exists("res://BloodParticles.tscn"):
+		blood_particles_scene = load("res://BloodParticles.tscn")
+	if ResourceLoader.exists("res://BodyPart.tscn"):
+		body_part_scene = load("res://BodyPart.tscn")
 
 func take_damage(amount):
+	if is_dead: return
 	health -= amount
-	if health <= 0:
+	
+	# Если еще жив, но получил урон - брызгаем кровью
+	if health > 0 and blood_particles_scene:
+		spawn_blood()
+	elif health <= 0:
 		die()
 
+func spawn_blood():
+	var blood = blood_particles_scene.instantiate()
+	get_parent().add_child(blood)
+	blood.global_position = global_position + Vector3(0, 1.5, 0) # На уровне груди
+	# Удаляем частицы через 2 секунды
+	await get_tree().create_timer(2.0).timeout
+	blood.queue_free()
+
 func die():
+	is_dead = true
+	print("NPC мертв. Расчлененка!")
+	
+	# Спавним кровь
+	spawn_blood()
+	
+	# Отлетают части тела (голова и рука)
+	if body_part_scene:
+		for i in range(2): # 2 куска
+			var part = body_part_scene.instantiate()
+			get_parent().add_child(part)
+			part.global_position = global_position + Vector3(0, 1.5, 0)
+			
+			# Даем случайный импульс (чтобы отлетело в сторону)
+			var dir = Vector3(randf_range(-1, 1), randf_range(0.5, 1), randf_range(-1, 1)).normalized()
+			part.apply_impulse(dir * 10.0) # Импульс для RigidBody3D
+	
+	# Удаляем тело NPC
 	queue_free()

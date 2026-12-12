@@ -9,14 +9,23 @@ func generate_grass(model: PackedScene, area_size: float, count: int):
 	var mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	
-	# Берем меш из твоей модели (первый попавшийся)
-	var mesh_inst = model.instantiate().get_child(0)
-	if mesh_inst and mesh_inst is MeshInstance3D:
-		mm.mesh = mesh_inst.mesh
-	else:
-		print("Не удалось найти меш в модели травы")
-		return
+	# Достаем меш из твоей модели
+	var instance = model.instantiate()
+	var mesh_to_use = null
 	
+	# Ищем MeshInstance3D внутри модели (обычно он там один)
+	for child in instance.get_children():
+		if child is MeshInstance3D:
+			mesh_to_use = child.mesh
+			break
+			
+	instance.queue_free() # Удаляем временный экземпляр
+	
+	if not mesh_to_use:
+		print("ОШИБКА: В модели grass.glb не найден 3D-меш!")
+		return
+		
+	mm.mesh = mesh_to_use
 	mm.instance_count = count
 	
 	# Расставляем траву
@@ -28,7 +37,7 @@ func generate_grass(model: PackedScene, area_size: float, count: int):
 		
 		# Случайный поворот и размер
 		transform = transform.rotated(Vector3.UP, randf_range(0, PI * 2))
-		var s = randf_range(0.5, 1.2) # Разный размер кустов
+		var s = randf_range(0.6, 1.3) # Разный размер кустов
 		transform = transform.scaled(Vector3(s, s, s))
 		
 		mm.set_instance_transform(i, transform)
@@ -36,4 +45,4 @@ func generate_grass(model: PackedScene, area_size: float, count: int):
 	var mmi = MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	add_child(mmi)
-	print("Сгенерировано ", count, " 3D-кустов травы!")
+	print("Сгенерировано ", count, " кустов 3D-травы!")

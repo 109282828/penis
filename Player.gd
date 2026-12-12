@@ -44,9 +44,8 @@ func interact():
 	
 	if result:
 		var target = result.collider
-		if target.name == "ApartmentDoor":
-			# Логика взлома
-			pass
+		if target.name == "HomeDoor":
+			get_tree().change_scene_to_file("res://HomeInterior.tscn")
 		elif target.name == "Bike":
 			if not on_bike:
 				on_bike = true
@@ -54,10 +53,3 @@ func interact():
 			else:
 				on_bike = false
 				current_bike = null
-
-func go_to_jail():
-	in_jail = true
-	wanted = 0
-	print("Ты арестован. Тебя везут в участок.")
-	# Загружаем сцену тюрьмы
-	get_tree().change_scene_to_file("res://Prison.tscn")

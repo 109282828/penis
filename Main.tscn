@@ -1,20 +1,14 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://World.gd" id="1"]
 [ext_resource type="Script" path="res://Player.gd" id="2"]
 [ext_resource type="PackedScene" path="res://UI.tscn" id="3"]
-[ext_resource type="Script" path="res://Car.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
-
 [sub_resource type="StandardMaterial3D" id="mat_floor"]
 albedo_color = Color(0.3, 0.3, 0.35, 1)
-
-[sub_resource type="StandardMaterial3D" id="mat_rent"]
-albedo_color = Color(0.2, 0.8, 0.2, 1) # Зеленый
-
-[sub_resource type="StandardMaterial3D" id="mat_bed"]
-albedo_color = Color(0.8, 0.2, 0.2, 1) # Красный
+[sub_resource type="StandardMaterial3D" id="mat_work"]
+albedo_color = Color(0.8, 0.8, 0.8, 1) # Белое здание
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -29,24 +23,15 @@ use_collision = true
 size = Vector3(2000, 1, 2000)
 material = SubResource("mat_floor")
 
-# АРЕНДА КВАРТИРЫ
-[node name="RentDoor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 2, 0)
+[node name="WorkBuilding" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 5, 100)
 use_collision = true
-size = Vector3(4, 4, 4)
-material = SubResource("mat_rent")
-name = "RentDoor"
-
-# КРОВАТЬ (Интерьер квартиры)
-[node name="Bed" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 101, 0)
-use_collision = true
-size = Vector3(2, 1, 4)
-material = SubResource("mat_bed")
-name = "Bed"
+size = Vector3(20, 10, 20)
+material = SubResource("mat_work")
+name = "WorkBuilding"
 
 [node name="Player" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5)
 script = ExtResource("2")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]

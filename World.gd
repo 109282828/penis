@@ -27,6 +27,7 @@ func _ready():
 func _process(delta):
 	var player = $Player
 	if player:
+		# UI
 		ui_label_money.text = "Деньги: " + str(player.money) + " Р"
 		ui_label_health.text = "Здоровье: " + str(int(player.health))
 		ui_label_hunger.text = "Голод: " + str(int(player.hunger))
@@ -46,6 +47,15 @@ func _process(delta):
 		else:
 			ui_label_weapon.text = "Оружие: Нет"
 		
+		# Паника у NPC
+		for child in get_children():
+			if child.has_method("randomize_walk"):
+				if player.has_gun or player.has_weapon:
+					child.is_panic = true
+				else:
+					child.is_panic = false
+		
+		# Розыск
 		if player.wanted > 0:
 			ui_label_wanted.text = "РОЗЫСК: " + str(player.wanted)
 			if not police_spawned:

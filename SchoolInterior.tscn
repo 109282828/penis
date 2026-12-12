@@ -2,7 +2,7 @@ extends Node3D
 
 var player_ref = null
 var lesson_active = false
-var lesson_timer = 600.0
+var test_active = false
 var principal_spawned = false
 
 func _ready():
@@ -10,77 +10,82 @@ func _ready():
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	print("=== ТЫ В ШКОЛЕ ===")
 	
-	# Генерируем туалет и кабинки
-	generate_toilet()
-	
+	generate_school_interior()
 	spawn_principal()
 	ring_bell()
 
-func generate_toilet():
-	# Создаем пол туалета
-	var floor = MeshInstance3D.new()
+func generate_school_interior():
+	# Пол
+	var floor_mesh = MeshInstance3D.new()
 	var plane = PlaneMesh.new()
-	plane.size = Vector2(10, 10)
-	floor.mesh = plane
-	floor.position = Vector3(-10, 0, -10) # Туалет слева от коридора
-	var mat = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.4, 0.4, 0.4)
-	floor.material_override = mat
-	add_child(floor)
+	plane.size = Vector2(30, 30)
+	floor_mesh.mesh = plane
+	var floor_mat = StandardMaterial3D.new()
+	floor_mat.albedo_color = Color(0.6, 0.5, 0.4) # Деревянный пол
+	floor_mesh.material_override = floor_mat
+	add_child(floor_mesh)
 	
-	# Создаем дверь туалета (чтобы игрок мог зайти)
-	var door = StaticBody3D.new()
-	door.name = "ToiletDoor"
-	var door_mesh = MeshInstance3D.new()
-	var door_box = BoxMesh.new()
-	door_box.size = Vector3(2, 3, 0.5)
-	door_mesh.mesh = door_box
-	door_mesh.position = Vector3(-10, 1.5, -5)
-	door.add_child(door_mesh)
-	var col = CollisionShape3D.new()
-	var shape = BoxShape3D.new()
-	shape.size = Vector3(2, 3, 0.5)
-	col.shape = shape
-	door.add_child(col)
-	add_child(door)
+	# Стены (создаем коробку)
+	var wall_mat = StandardMaterial3D.new()
+	wall_mat.albedo_color = Color(0.8, 0.8, 0.9)
 	
-	# Создаем кабинки
-	for i in range(3):
-		var cabin = StaticBody3D.new()
-		cabin.name = "ToiletCabin"
-		cabin.position = Vector3(-12 + (i * 2), 1, -12)
-		
-		var cabin_mesh = MeshInstance3D.new()
+	for i in range(4):
+		var wall = MeshInstance3D.new()
 		var box = BoxMesh.new()
-		box.size = Vector3(1.5, 2.5, 1.5)
-		cabin_mesh.mesh = box
-		var cabin_mat = StandardMaterial3D.new()
-		cabin_mat.albedo_color = Color(0.1, 0.2, 0.5) # Синие кабинки
-		cabin_mesh.material_override = cabin_mat
-		cabin.add_child(cabin_mesh)
+		box.size = Vector3(30, 4, 1)
+		wall.mesh = box
+		wall.material_override = wall_mat
+		wall.position = Vector3(0, 2, -15 + (i * 10)) if i < 2 else Vector3(-15 + ((i-2) * 30), 2, 0)
+		if i >= 2:
+			wall.rotation.y = PI / 2
+		add_child(wall)
 		
-		var cabin_col = CollisionShape3D.new()
-		var cabin_shape = BoxShape3D.new()
-		cabin_shape.size = Vector3(1.5, 2.5, 1.5)
-		cabin_col.shape = cabin_shape
-		cabin.add_child(cabin_col)
+	# Доска
+	var board = MeshInstance3D.new()
+	var box = BoxMesh.new()
+	box.size = Vector3(10, 3, 0.2)
+	board.mesh = box
+	var mat_board = StandardMaterial3D.new()
+	mat_board.albedo_color = Color(0.1, 0.3, 0.1) # Зеленая доска
+	board.material_override = mat_board
+	board.position = Vector3(0, 2.5, -14.5)
+	add_child(board)
+	
+	# Парты (создаем 3 штуки)
+	for i in range(3):
+		var desk = StaticBody3D.new()
+		desk.name = "Desk"
+		desk.position = Vector3(-5 + (i * 5), 0, 0)
 		
-		add_child(cabin)
-	print("Туалет с кабинками сгенерирован.")
+		var desk_mesh = MeshInstance3D.new()
+		var box_desk = BoxMesh.new()
+		box_desk.size = Vector3(2, 1, 2)
+		desk_mesh.mesh = box_desk
+		var mat_desk = StandardMaterial3D.new()
+		mat_desk.albedo_color = Color(0.4, 0.2, 0.1)
+		desk_mesh.material_override = mat_desk
+		desk_mesh.position = Vector3(0, 0.5, 0)
+		desk.add_child(desk_mesh)
+		
+		var col = CollisionShape3D.new()
+		var shape = BoxShape3D.new()
+		shape.size = Vector3(2, 1, 2)
+		col.shape = shape
+		col.position = Vector3(0, 0.5, 0)
+		desk.add_child(col)
+		
+		add_child(desk)
 
 func spawn_principal():
-	if principal_spawned: return
-	print("Директор начал патрулирование.")
 	var principal = CharacterBody3D.new()
 	principal.name = "Principal"
 	principal.set_script(load("res://Principal.gd"))
-	principal.position = Vector3(0, 1, -5)
+	principal.position = Vector3(0, 1, -10)
 	
 	var col = CollisionShape3D.new()
 	var shape = CapsuleShape3D.new()
 	col.shape = shape
 	principal.add_child(col)
-	
 	add_child(principal)
 	principal_spawned = true
 
@@ -89,6 +94,58 @@ func ring_bell():
 	await get_tree().create_timer(20.0).timeout
 	lesson_active = true
 	print("Урок начался (10 минут).")
-	await get_tree().create_timer(lesson_timer).timeout
+	await get_tree().create_timer(600.0).timeout
 	lesson_active = false
-	print("=== УРОК ЗАКОНЧИЛСЯ. ПЕРЕМЕНА! ===")
+	print("=== УРОК ЗАКОНЧИЛСЯ. ===")
+
+func start_test():
+	if test_active: return
+	test_active = true
+	
+	var test_ui = CanvasLayer.new()
+	test_ui.name = "TestUI"
+	add_child(test_ui)
+	
+	var panel = Panel.new()
+	panel.size = Vector2(500, 300)
+	panel.position = Vector2(get_viewport().size.x / 2 - 250, get_viewport().size.y / 2 - 150)
+	test_ui.add_child(panel)
+	
+	var label = Label.new()
+	label.text = "Контрольная: Сколько будет 2 + 2 * 2?"
+	label.position = Vector2(20, 20)
+	label.add_theme_font_size_override("font_size", 20)
+	panel.add_child(label)
+	
+	var btn1 = Button.new()
+	btn1.text = "6"
+	btn1.position = Vector2(20, 100)
+	btn1.size = Vector2(460, 40)
+	btn1.pressed.connect(func(): answer_test(true))
+	panel.add_child(btn1)
+	
+	var btn2 = Button.new()
+	btn2.text = "8"
+	btn2.position = Vector2(20, 150)
+	btn2.size = Vector2(460, 40)
+	btn2.pressed.connect(func(): answer_test(false))
+	panel.add_child(btn2)
+	
+	var btn3 = Button.new()
+	btn3.text = "4"
+	btn3.position = Vector2(20, 200)
+	btn3.size = Vector2(460, 40)
+	btn3.pressed.connect(func(): answer_test(false))
+	panel.add_child(btn3)
+
+func answer_test(is_correct):
+	if is_correct:
+		print("Правильно! Оценка 5.")
+		player_ref.money += 100 # Даем денег за хорошую оценку
+	else:
+		print("Неправильно! Оценка 2.")
+		player_ref.health -= 10 # Мама даст ремня
+	
+	test_active = false
+	if has_node("TestUI"):
+		get_node("TestUI").queue_free()

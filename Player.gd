@@ -21,13 +21,12 @@ var is_dead = false
 var job_system: Node
 var save_system: Node
 
-# ЦЕНЫ ПО РФ
-const FOOD_PRICE = 300 # Обед в кафе
-const CAR_PRICE = 50000 # Покупка машины (в игре дешевле)
-const RENT_PRICE = 3000 # Аренда квартиры за день
+const FOOD_PRICE = 300
+const CAR_PRICE = 50000
 
 func _ready():
 	camera = $Camera3D
+	
 	save_system = Node.new()
 	save_system.set_script(load("res://SaveSystem.gd"))
 	add_child(save_system)
@@ -68,6 +67,7 @@ func _physics_process(delta):
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
 		
+	# ГОЛОД
 	hunger -= 0.5 * delta
 	if hunger <= 0:
 		hunger = 0
@@ -96,8 +96,11 @@ func interact():
 	if result:
 		var target = result.collider
 		
+		# МАШИНА
 		if target.name.to_lower().contains("car") and not in_car:
 			enter_car(target)
+			
+		# МАГАЗИН (ЕДА)
 		elif target.name == "Shop":
 			if money >= FOOD_PRICE:
 				money -= FOOD_PRICE
@@ -105,6 +108,8 @@ func interact():
 				print("Ты купил еду за ", FOOD_PRICE, " Р. Голод: ", int(hunger))
 			else:
 				print("Не хватает денег на еду (нужно ", FOOD_PRICE, " Р)!")
+				
+		# АВТОСАЛОН
 		elif target.name == "CarShop":
 			if money >= CAR_PRICE and not has_car:
 				money -= CAR_PRICE
@@ -118,6 +123,20 @@ func interact():
 				print("У тебя уже есть машина!")
 			else:
 				print("Не хватает денег на машину (нужно ", CAR_PRICE, " Р)!")
+				
+		# ТОРГОВЫЙ ЦЕНТР (ТЦ)
+		elif target.name == "Mall":
+			if target.has_method("interact"):
+				target.interact()
+				
+		# ТУАЛЕТ
+		elif target.name == "ToiletDoor":
+			in_toilet = not in_toilet
+			print("Ты зашел в туалет." if in_toilet else "Ты вышел из туалета.")
+			
+		# РАБОТА
+		elif target.name.to_lower().contains("job"):
+			job_system.start_job("Курьер", 500)
 
 func enter_car(car):
 	in_car = true

@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Police.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_police"]
+
+[node name="Police" type="CharacterBody3D"]
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_police")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_police")
+
+[sub_resource type="BoxMesh" id="BoxMesh_police"]
+size = Vector3(2, 1.5, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_police"]
+size = Vector3(2, 1.5, 4)

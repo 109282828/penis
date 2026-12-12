@@ -88,13 +88,6 @@ func _input(event):
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
-	if event is InputEventKey and event.pressed and event.keycode == KEY_C:
-		start_smoking()
-
-func start_smoking():
-	if not is_smoking:
-		is_smoking = true
-		smoke_timer = 10.0
 
 func interact():
 	if is_dead: return
@@ -110,10 +103,8 @@ func interact():
 		elif target.name == "SchoolDoor":
 			get_tree().change_scene_to_file("res://SchoolInterior.tscn")
 		elif target.name == "Desk":
-			# Начинаем тест, если за партой
 			var school = get_parent()
-			if school.has_method("start_test"):
-				school.start_test()
+			if school.has_method("start_test"): school.start_test()
 		elif target.name == "Shop":
 			if money >= 300:
 				money -= 300
@@ -149,9 +140,10 @@ func interact():
 			if not has_apartment and money >= 3000:
 				money -= 3000
 				has_apartment = true
-		elif target.name == "Bed" and has_apartment:
-			health = 100
-			hunger = 100
+				print("Ты снял квартиру!")
+			elif has_apartment:
+				# Если квартира уже есть - заходим внутрь
+				get_tree().change_scene_to_file("res://ApartmentInterior.tscn")
 		elif target.name == "Hospital":
 			if target.has_method("interact"): target.interact()
 		elif target.name == "PoliceStation":

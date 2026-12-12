@@ -6,12 +6,12 @@
 [ext_resource type="Script" path="res://Car.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
-
 [sub_resource type="StandardMaterial3D" id="mat_floor"]
 albedo_color = Color(0.3, 0.3, 0.35, 1)
-
 [sub_resource type="StandardMaterial3D" id="mat_apartment"]
-albedo_color = Color(0.5, 0.1, 0.6, 1) # Фиолетовый
+albedo_color = Color(0.5, 0.1, 0.6, 1)
+[sub_resource type="StandardMaterial3D" id="mat_loot"]
+albedo_color = Color(1, 0.8, 0, 1) # Золотой
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -26,28 +26,19 @@ use_collision = true
 size = Vector3(2000, 1, 2000)
 material = SubResource("mat_floor")
 
-[node name="House" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-use_collision = true
-size = Vector3(10, 6, 10)
-
-[node name="Bike" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.5, 0)
-use_collision = true
-size = Vector3(0.5, 1, 2)
-script = ExtResource("4")
-
-[node name="WorkBuilding" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 5, 200)
-use_collision = true
-size = Vector3(20, 10, 20)
-
-# ДВЕРЬ КВАРТИРЫ (для взлома)
 [node name="ApartmentDoor" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 2, -50)
 use_collision = true
 size = Vector3(2, 4, 1)
 material = SubResource("mat_apartment")
+
+# ЛУТ (В реальности должен быть внутри, пока стоит снаружи для теста)
+[node name="Loot" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 1, -55)
+use_collision = true
+size = Vector3(1, 1, 1)
+material = SubResource("mat_loot")
+metadata/item_name = "Телевизор"
 
 [node name="Player" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5)

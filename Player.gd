@@ -20,21 +20,36 @@ var is_working = false
 
 # ВЗЛОМ
 var in_apartment = false
-var loot_bag = [] # Рюкзак с вещами
+var loot_bag = [] 
 var is_hacking = false
+
+# ОРУЖИЕ
+var has_weapon = false
+var has_gun = false
 
 func _ready():
 	camera = $Camera3D
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	
-	# Добавляем UI взлома
+	# UI взлома
 	var lock_ui = CanvasLayer.new()
 	lock_ui.set_script(load("res://Lockpick.gd"))
 	lock_ui.name = "LockpickUI"
 	add_child(lock_ui)
+	
+	# Телефон
+	var phone = Node3D.new()
+	phone.set_script(load("res://Phone.gd"))
+	phone.name = "Phone"
+	add_child(phone)
+	
+	# Инвентарь
+	var inv_ui = CanvasLayer.new()
+	inv_ui.set_script(load("res://InventoryUI.gd"))
+	add_child(inv_ui)
 
 func _physics_process(delta):
-	if not on_bike and not in_apartment:
+	if not on_bike:
 		if not is_on_floor():
 			velocity.y -= 9.8 * delta
 		if Input.is_action_just_pressed("ui_accept") and is_on_floor():
@@ -48,26 +63,30 @@ func _physics_process(delta):
 			velocity.x = move_toward(velocity.x, 0, SPEED)
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
-	elif in_apartment:
-		# Движение внутри квартиры (та же логика, но без гравитации если надо)
-		if not is_on_floor():
-			velocity.y -= 9.8 * delta
+	else:
+		# Езда на велике
 		var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 		var direction = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 		if direction:
-			velocity.x = direction.x * SPEED
-			velocity.z = direction.z * SPEED
+			velocity.x = direction.x * BIKE_SPEED
+			velocity.z = direction.z * BIKE_SPEED
 		else:
-			velocity.x = move_toward(velocity.x, 0, SPEED)
-			velocity.z = move_toward(velocity.z, 0, SPEED)
+			velocity.x = move_toward(velocity.x, 0, BIKE_SPEED)
+			velocity.z = move_toward(velocity.z, 0, BIKE_SPEED)
 		move_and_slide()
+		if current_bike:
+			current_bike.global_position = global_position + Vector3(0, -0.5, 0)
 
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
-	# Закрыть квартиру и выйти
-	if event is InputEventKey and event.pressed and event.keycode == KEY_B and in_apartment:
-		exit_apartment()
+	if event is InputEventKey and event.pressed:
+		if event.keycode == KEY_B and in_apartment:
+			exit_apartment()
+		# Смена слотов
+		if event.keycode == KEY_1: current_slot = 0
+		elif event.keycode == KEY_2: current_slot = 1
+		elif event.keycode == KEY_3: current_slot = 2
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -86,28 +105,46 @@ func interact():
 				current_bike = null
 		elif target.name == "ApartmentDoor" and not is_hacking:
 			is_hacking = true
-			get_node("LockpickUI").start_pick() # Запускаем мини-игру
+			get_node("LockpickUI").start_pick()
 		elif target.name == "Loot" and in_apartment:
 			loot_bag.append(target.get_meta("item_name", "Хлам"))
 			print("Ты взял: ", target.get_meta("item_name", "Хлам"))
-			target.queue_free() # Удаляем предмет с карты
+			target.queue_free()
+		elif target.name == "PawnShopDoor":
+			sell_loot()
+		elif target.name == "GunShopDoor":
+			buy_weapon()
+
+func sell_loot():
+	if loot_bag.size() > 0:
+		var total_money = 0
+		for item in loot_bag:
+			total_money += 300 # За каждый предмет 300 рублей
+		money += total_money
+		print("Ты продал лут на сумму: ", total_money, " Р. Ломбард опустел.")
+		loot_bag.clear()
+	else:
+		print("У тебя нет вещей для продажи.")
+
+func buy_weapon():
+	if money >= 500 and not has_weapon:
+		money -= 500
+		has_weapon = true
+		print("Ты купил биту за 500 Р. Теперь можно грабить и бить людей.")
+	elif money >= 2000 and has_weapon and not has_gun:
+		money -= 2000
+		has_gun = true
+		print("Ты купил пистолет за 2000 Р.")
+	else:
+		print("Не хватает денег на оружие.")
 
 func enter_apartment():
 	is_hacking = false
 	in_apartment = true
 	print("Ты внутри квартиры. Собирай вещи (F) и выходи (B).")
-	# Телепортируем камеру в "интерьер квартиры"
-	global_position = Vector3(0, 100, 0) # Условная точка интерьера
-	# В реальности здесь нужно загрузить другую сцену, но пока так
-
-func fail_lockpick():
-	is_hacking = false
-	wanted += 1
-	print("Тебя заметили! Розыск +1.")
+	global_position = Vector3(0, 100, 0) # Квартира высоко в небе
 
 func exit_apartment():
 	in_apartment = false
 	print("Ты вышел из квартиры. В рюкзаке: ", loot_bag)
-	# Возвращаемся обратно
-	global_position = Vector3(-50, 2, -50)
-	# Тут можно сохранить лут в деньги (если в ломбарде)
+	global_position = Vector3(-50, 2, -50) # Возврат к двери

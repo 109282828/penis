@@ -80,7 +80,6 @@ func _physics_process(delta):
 			money += 500 + (level * 100)
 			business_timer = 0.0
 
-	# ВЫЗОВ ПОЛИЦИИ ПРИ РОЗЫСКЕ
 	if wanted > 0 and not police_called:
 		var spawner = get_parent().get_node_or_null("Spawner")
 		if spawner:
@@ -116,7 +115,6 @@ func interact():
 			var school = get_parent()
 			if school.has_method("start_test"): school.start_test()
 		elif target.name == "Shop":
-			# Ограбление магазина (если есть оружие)
 			if has_bat or has_gun:
 				money += 2000
 				wanted = 3
@@ -181,6 +179,4 @@ func die():
 	global_position = Vector3(0, 2, 50)
 
 func go_to_jail():
-	print("Ты арестован и отправлен в участок!")
-	wanted = 0
-	global_position = Vector3(200, 2, 200) # Телепорт к полицейскому участку
+	get_tree().change_scene_to_file("res://PrisonInterior.tscn")

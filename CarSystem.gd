@@ -7,13 +7,6 @@ var steering = 2.0
 var is_occupied = false
 var hit_cooldown = 0.0
 
-func _ready():
-	# Ищем дверь внутри модели машины и скрываем её (типа закрыта)
-	# В Godot 3D-модели дверь обычно называется "Door" или "door_left"
-	var door = find_child("Door", true, false)
-	if door:
-		door.visible = true # По умолчанию видима
-	
 func _physics_process(delta):
 	if hit_cooldown > 0:
 		hit_cooldown -= delta
@@ -34,31 +27,30 @@ func _physics_process(delta):
 		velocity = -transform.basis.z * speed
 		move_and_slide()
 		
-		# Проверка столкновений (сбивание NPC и знаков)
+		# Проверка столкновений
 		for i in get_slide_collision_count():
 			var collision = get_slide_collision(i)
 			var target = collision.get_collider()
 			
 			if target and hit_cooldown <= 0:
-				# Если сбили человека (у него есть скрипт NPC)
+				# Сбили человека
 				if target.has_method("take_damage"):
-					target.take_damage(100, -transform.basis.z * 30) # Отлетает
+					target.take_damage(100, -transform.basis.z * 30)
 					hit_cooldown = 0.5
-					# Оставляем вмятину на машине
 					add_dent(collision.get_position())
-				# Если сбили знак или светофор
+				# Сбили знак или светофор
 				elif target.name == "Sign" or target.name == "TrafficLight":
-					target.queue_free() # Ломаем знак
+					target.queue_free()
 					add_dent(collision.get_position())
 
 func add_dent(pos):
-	# Спавним черный куб (вмятину) на месте удара
+	# Оставляем черную вмятину на машине
 	var dent = MeshInstance3D.new()
 	var box = BoxMesh.new()
 	box.size = Vector3(0.2, 0.2, 0.2)
 	dent.mesh = box
 	var mat = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.1, 0.1, 0.1) # Темный цвет
+	mat.albedo_color = Color(0.1, 0.1, 0.1) 
 	dent.material_override = mat
 	add_child(dent)
 	dent.global_position = pos

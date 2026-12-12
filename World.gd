@@ -9,6 +9,8 @@ func _ready():
 	ui_label_health = $UI/HealthLabel
 	ui_label_wanted = $UI/WantedLabel
 	$UI.hide()
+	$Player.hide()
+	$Player.set_physics_process(false)
 	show_main_menu()
 
 func show_main_menu():
@@ -21,20 +23,17 @@ func show_main_menu():
 	bg.size = get_viewport().size
 	menu.add_child(bg)
 	
-	# Одиночная
+	# Одиночная игра
 	var btn_single = Button.new()
 	btn_single.text = "ОДИНОЧНАЯ ИГРА"
 	btn_single.position = Vector2(get_viewport().size.x / 2 - 100, 200)
 	btn_single.size = Vector2(200, 50)
-	btn_single.pressed.connect(func(): 
-		$MainMenu.queue_free()
-		$UI.show()
-	)
+	btn_single.pressed.connect(func(): start_game())
 	menu.add_child(btn_single)
 	
 	# Создать комнату
 	var btn_host = Button.new()
-	btn_host.text = "СОЗДАТЬ КОМНАТУ (Хост)"
+	btn_host.text = "СОЗДАТЬ КОМНАТУ"
 	btn_host.position = Vector2(get_viewport().size.x / 2 - 100, 280)
 	btn_host.size = Vector2(200, 50)
 	btn_host.pressed.connect(func(): 
@@ -42,42 +41,58 @@ func show_main_menu():
 		mm.set_script(load("res://MultiplayerManager.gd"))
 		mm.name = "MultiplayerManager"
 		add_child(mm)
-		mm.host_game(7777) # Фиксированный порт для теста
-		$MainMenu.queue_free()
-		$UI.show()
+		mm.host_game()
 	)
 	menu.add_child(btn_host)
 	
-	# Подключиться
+	# Подключиться по коду
 	var btn_join = Button.new()
-	btn_join.text = "ПОДКЛЮЧИТЬСЯ (Ввод IP)"
+	btn_join.text = "ПОДКЛЮЧИТЬСЯ"
 	btn_join.position = Vector2(get_viewport().size.x / 2 - 100, 360)
 	btn_join.size = Vector2(200, 50)
 	btn_join.pressed.connect(func(): 
-		var ip_input = LineEdit.new()
-		ip_input.placeholder_text = "Введите IP хоста"
-		ip_input.position = Vector2(get_viewport().size.x / 2 - 100, 420)
-		ip_input.size = Vector2(200, 40)
-		menu.add_child(ip_input)
+		var code_input = LineEdit.new()
+		code_input.placeholder_text = "Введи 4-значный код"
+		code_input.position = Vector2(get_viewport().size.x / 2 - 100, 450)
+		code_input.size = Vector2(200, 40)
+		menu.add_child(code_input)
 		
 		var btn_connect = Button.new()
-		btn_connect.text = "Подключиться"
-		btn_connect.position = Vector2(get_viewport().size.x / 2 - 100, 470)
+		btn_connect.text = "Войти в комнату"
+		btn_connect.position = Vector2(get_viewport().size.x / 2 - 100, 500)
 		btn_connect.size = Vector2(200, 40)
 		btn_connect.pressed.connect(func():
 			var mm = Node.new()
 			mm.set_script(load("res://MultiplayerManager.gd"))
 			mm.name = "MultiplayerManager"
 			add_child(mm)
-			mm.join_game(ip_input.text, 7777)
-			$MainMenu.queue_free()
-			$UI.show()
+			mm.join_game(code_input.text)
 		)
 		menu.add_child(btn_connect)
 	)
 	menu.add_child(btn_join)
 
+func start_game():
+	$MainMenu.queue_free()
+	$Player.show()
+	$Player.set_physics_process(true)
+	$UI.show()
+	$Player.get_node("Camera3D").current = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+func show_room_code(code: String):
+	var menu = get_node_or_null("MainMenu")
+	if menu:
+		var label = Label.new()
+		label.text = "КОД КОМНАТЫ: " + code
+		label.position = Vector2(get_viewport().size.x / 2 - 100, 420)
+		label.add_theme_font_size_override("font_size", 32)
+		label.add_theme_color_override("font_color", Color(0, 1, 0))
+		menu.add_child(label)
+
 func _process(delta):
 	var player = get_tree().get_first_node_in_group("Player")
 	if player and not $MainMenu:
 		ui_label_money.text = "Деньги: " + str(player.money) + " Р"
+		ui_label_health.text = "Здоровье: " + str(int(player.health))
+		ui_label_wanted.text = "Розыск: " + str(player.wanted)

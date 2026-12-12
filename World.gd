@@ -8,12 +8,12 @@ var ui_label_grade: Label
 var ui_label_wanted: Label
 var ui_label_rep: Label
 var ui_label_apt: Label
+var ui_label_weapon: Label
 
 var police_spawned = false
 var police_instance = null
 
 func _ready():
-	# Находим все элементы интерфейса при запуске
 	ui_label_money = $UI/MoneyLabel
 	ui_label_health = $UI/HealthLabel
 	ui_label_hunger = $UI/HungerLabel
@@ -22,11 +22,11 @@ func _ready():
 	ui_label_wanted = $UI/WantedLabel
 	ui_label_rep = $UI/RepLabel
 	ui_label_apt = $UI/AptLabel
+	ui_label_weapon = $UI/WeaponLabel
 
 func _process(delta):
 	var player = $Player
 	if player:
-		# Синхронизируем данные игрока с интерфейсом
 		ui_label_money.text = "Деньги: " + str(player.money) + " Р"
 		ui_label_health.text = "Здоровье: " + str(int(player.health))
 		ui_label_hunger.text = "Голод: " + str(int(player.hunger))
@@ -38,8 +38,17 @@ func _process(delta):
 			ui_label_apt.text = "Квартира: Есть"
 		else:
 			ui_label_apt.text = "Квартира: Нет"
+			
+		if player.has_weapon:
+			ui_label_weapon.text = "Оружие: Бита (Ограбление доступно)"
+		else:
+			ui_label_weapon.text = "Оружие: Нет"
 		
-		# Логика розыска и полиции
+		# Реакция NPC на оружие (паника)
+		for child in get_children():
+			if child.name.begins_with("Citizen"):
+				child.is_panic = player.has_weapon
+		
 		if player.wanted > 0:
 			ui_label_wanted.text = "РОЗЫСК: " + str(player.wanted)
 			if not police_spawned:
@@ -50,13 +59,11 @@ func _process(delta):
 				despawn_police()
 
 func spawn_police():
-	# Загружаем сцену полиции (если она есть в проекте)
 	if ResourceLoader.exists("res://Police.tscn"):
 		var police_scene = load("res://Police.tscn")
 		police_instance = police_scene.instantiate()
 		police_instance.target = $Player
 		police_instance.is_chasing = true
-		# Спавним полицию недалеко от игрока
 		police_instance.global_position = $Player.global_position + Vector3(15, 0, 15)
 		add_child(police_instance)
 		police_spawned = true
@@ -67,4 +74,3 @@ func despawn_police():
 		police_instance.queue_free()
 		police_instance = null
 		police_spawned = false
-		print("Полиция уехала.")

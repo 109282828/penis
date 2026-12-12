@@ -20,8 +20,8 @@ var has_business = false
 var business_timer = 0.0
 var has_apartment = false
 
-var has_weapon = false # Бита
-var has_gun = false    # Пистолет
+var has_weapon = false
+var has_gun = false
 
 func _ready():
 	camera = $Camera3D
@@ -34,7 +34,6 @@ func _input(event):
 		camera.rotate_x(-event.relative.y * mouse_sensitivity)
 		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
 		
-	# Стрельба (ЛКМ)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if has_gun and not in_car and not in_jail:
 			shoot()
@@ -99,9 +98,8 @@ func shoot():
 	if result:
 		var target = result.collider
 		if target.has_method("take_damage"):
-			target.take_damage(100) # Пистолет убивает
-			wanted = 4
-			print("Ты застрелил NPC! Полиция в пути.")
+			target.take_damage(100)
+			wanted = 5 # Максимальный розыск (вертолет)
 			await get_tree().create_timer(5.0).timeout
 			if wanted > 0:
 				go_to_jail()
@@ -143,13 +141,26 @@ func interact():
 		elif target.name == "Bed":
 			sleep_in_bed()
 
+func go_to_school():
+	if hunger < 20 or health < 20:
+		print("Ты слишком слаб для школы.")
+		return
+	
+	print("=== ТЫ В ШКОЛЕ ===")
+	print("Расписание:")
+	print("1. Математика (8:00)")
+	print("2. Русский язык (9:30)")
+	print("3. Физкультура (11:00)")
+	print("Ты отучился весь день. Оценка повысилась.")
+	grade += 1
+	hunger -= 30
+	await get_tree().create_timer(3.0).timeout
+	print("Ты вышел из школы.")
+
 func buy_gun():
 	if money >= 2000:
 		money -= 2000
 		has_gun = true
-		print("Ты купил пистолет! Теперь можно стрелять (ЛКМ).")
-	else:
-		print("Не хватает денег на пистолет!")
 
 func rob_shop():
 	print("Ты грабишь магазин!")
@@ -167,7 +178,6 @@ func buy_clothes():
 		if not has_weapon and money >= 500:
 			money -= 500
 			has_weapon = true
-			print("Ты купил биту.")
 
 func talk_to_mom():
 	if grade < 3:
@@ -205,7 +215,6 @@ func open_business():
 	if money >= 5000:
 		money -= 5000
 		has_business = true
-		print("Ты открыл бизнес!")
 
 func buy_car():
 	if money >= 3000:
@@ -228,10 +237,6 @@ func call_taxi():
 	if money >= 200:
 		money -= 200
 		global_position = Vector3(0, 2, 0)
-
-func go_to_school():
-	if hunger >= 20 and health >= 20:
-		if grade < 2: health -= 10
 
 func call_police():
 	wanted = 0

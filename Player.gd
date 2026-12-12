@@ -10,6 +10,7 @@ var hunger = 100.0
 var money = 500
 var wanted = 0
 var has_car = false
+var has_apartment = false
 
 var in_car = false
 var current_car = null
@@ -23,6 +24,7 @@ var save_system: Node
 
 const FOOD_PRICE = 300
 const CAR_PRICE = 50000
+const RENT_PRICE = 3000
 
 func _ready():
 	camera = $Camera3D
@@ -96,11 +98,9 @@ func interact():
 	if result:
 		var target = result.collider
 		
-		# МАШИНА
 		if target.name.to_lower().contains("car") and not in_car:
 			enter_car(target)
 			
-		# МАГАЗИН (ЕДА)
 		elif target.name == "Shop":
 			if money >= FOOD_PRICE:
 				money -= FOOD_PRICE
@@ -109,7 +109,6 @@ func interact():
 			else:
 				print("Не хватает денег на еду (нужно ", FOOD_PRICE, " Р)!")
 				
-		# АВТОСАЛОН
 		elif target.name == "CarShop":
 			if money >= CAR_PRICE and not has_car:
 				money -= CAR_PRICE
@@ -124,17 +123,31 @@ func interact():
 			else:
 				print("Не хватает денег на машину (нужно ", CAR_PRICE, " Р)!")
 				
-		# ТОРГОВЫЙ ЦЕНТР (ТЦ)
 		elif target.name == "Mall":
 			if target.has_method("interact"):
 				target.interact()
 				
-		# ТУАЛЕТ
 		elif target.name == "ToiletDoor":
 			in_toilet = not in_toilet
 			print("Ты зашел в туалет." if in_toilet else "Ты вышел из туалета.")
 			
-		# РАБОТА
+		elif target.name == "RentDoor":
+			# Аренда квартиры
+			if not has_apartment and money >= RENT_PRICE:
+				money -= RENT_PRICE
+				has_apartment = true
+				print("Ты снял квартиру за ", RENT_PRICE, " Р!")
+			elif has_apartment:
+				print("У тебя уже есть квартира!")
+			else:
+				print("Не хватает денег на аренду (нужно ", RENT_PRICE, " Р)!")
+				
+		elif target.name == "Bed" and has_apartment:
+			# Сон
+			health = 100
+			hunger = 100
+			print("Ты поспал в кровати. Здоровье и голод восстановлены!")
+			
 		elif target.name.to_lower().contains("job"):
 			job_system.start_job("Курьер", 500)
 

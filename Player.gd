@@ -10,6 +10,7 @@ var health = 100.0
 var hunger = 100.0
 var money = 1000
 var wanted = 0
+var in_jail = false
 var on_bike = false
 var current_bike = null
 var current_slot = 0
@@ -23,6 +24,10 @@ var work_timer = 0.0
 var delivery_points = []
 var delivery_index = 0
 
+# ВЗЛОМ
+var is_hacking = false
+var hack_progress = 0.0
+
 func _ready():
 	camera = $Camera3D
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -35,7 +40,6 @@ func _ready():
 	add_child(phone)
 
 func _physics_process(delta):
-	# Ходьба/Езда
 	if not on_bike:
 		if not is_on_floor():
 			velocity.y -= 9.8 * delta
@@ -63,56 +67,21 @@ func _physics_process(delta):
 		if current_bike:
 			current_bike.global_position = global_position + Vector3(0, -0.5, 0)
 
-	# ЛОГИКА РАБОТЫ
-	if is_working:
-		work_timer += delta
-		
-		# Курьер: нужно ездить по точкам
-		if current_job == "Курьер":
-			if delivery_index < delivery_points.size():
-				if global_position.distance_to(delivery_points[delivery_index]) < 8.0:
-					print("Ты доставил заказ в точку ", delivery_index + 1)
-					money += 100
-					delivery_index += 1
-					if delivery_index >= delivery_points.size():
-						print("Смена курьера окончена! Ты заработал 300 Р.")
-						is_working = false
-						current_job = "Безработный"
-			else:
-				is_working = false
-
-		# Программист/Официант: нужно стоять на месте и работать
-		elif current_job in ["Программист", "Официант"]:
-			if global_position.distance_to(work_location) < 5.0:
-				# Каждую минуту капает бабло
-				if work_timer >= 60.0:
-					var earned = int(job_salary / 60)
-					money += earned
-					print("Ты поработал минуту. +", earned, " Р")
-					work_timer = 0.0
-			else:
-				print("Ты отошел от рабочего места! Вернись.")
+	# ЛОГИКА ВЗЛОМА
+	if is_hacking:
+		hack_progress += delta
+		print("Взлом: ", int(hack_progress), "%")
+		if hack_progress >= 3.0: # 3 секунды на взлом
+			is_hacking = false
+			money += 500
+			wanted += 1
+			print("Ты взломал квартиру! Украл вещи на 500 Р. Тебя ищет полиция!")
+			if wanted >= 3:
+				arrest_player()
 
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
-
-func start_job_minigame():
-	if current_job == "Курьер":
-		delivery_points.clear()
-		for i in range(3):
-			delivery_points.append(Vector3(randf_range(-300, 300), 0, randf_range(-300, 300)))
-		delivery_index = 0
-		is_working = true
-		print("Ты устроился курьером! Езжай по точкам на велике.")
-	elif current_job == "Программист":
-		work_location = Vector3(randf_range(-300, 300), 0, randf_range(-300, 300))
-		print("Ты устроился программистом! Приезжай в офис по GPS и исправляй ошибки.")
-		is_working = false # Работа начнется, когда приедет
-	elif current_job == "Официант":
-		work_location = Vector3(randf_range(-300, 300), 0, randf_range(-300, 300))
-		print("Ты устроился официантом! Приезжай в кафе по GPS и носи еду.")
-		is_working = false
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -129,12 +98,18 @@ func interact():
 			else:
 				on_bike = false
 				current_bike = null
-		# ВХОД НА РАБОТУ (F на здании)
-		elif target.name == "WorkBuilding":
-			if current_job in ["Программист", "Официант"] and global_position.distance_to(work_location) < 10.0:
-				is_working = true
-				print("Ты зашел в здание. Начал работать!")
-				if current_job == "Программист":
-					print("Ты исправляешь баги в коде...")
-				elif current_job == "Официант":
-					print("Ты носишь подносы с едой...")
+		elif target.name == "ApartmentDoor" and not is_hacking:
+			is_hacking = true
+			print("Ты начал взлом двери. Жди 3 секунды...")
+
+func arrest_player():
+	in_jail = true
+	wanted = 0
+	print("=== ТЕБЯ АРЕСТОВАЛИ ===")
+	print("Ты в полицейском участке. Жди маму (2 минуты)...")
+	# Через 2 минуты мама забирает
+	await get_tree().create_timer(120.0).timeout
+	in_jail = false
+	print("Мама забрала тебя из участка. Она зла.")
+	health -= 20
+	print("Дома мама тебя отпиздила. Здоровье: ", health)

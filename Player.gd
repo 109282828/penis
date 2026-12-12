@@ -13,12 +13,8 @@ var has_car = false
 var has_apartment = false
 var has_business = false
 var business_timer = 0.0
-
-# ОРУЖИЕ
 var has_bat = false
 var has_gun = false
-
-# ПРОКАЧКА
 var level = 1
 var exp = 0.0
 
@@ -34,7 +30,6 @@ var save_system: Node
 
 func _ready():
 	camera = $Camera3D
-	
 	save_system = Node.new()
 	save_system.set_script(load("res://SaveSystem.gd"))
 	add_child(save_system)
@@ -59,12 +54,9 @@ func _notification(what):
 
 func _physics_process(delta):
 	if is_dead: return
-	
 	if not in_car:
-		if not is_on_floor():
-			velocity.y -= 9.8 * delta
-		if Input.is_action_just_pressed("ui_accept") and is_on_floor():
-			velocity.y = JUMP_VELOCITY
+		if not is_on_floor(): velocity.y -= 9.8 * delta
+		if Input.is_action_just_pressed("ui_accept") and is_on_floor(): velocity.y = JUMP_VELOCITY
 		var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 		var direction = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 		if direction:
@@ -79,16 +71,13 @@ func _physics_process(delta):
 	if hunger <= 0:
 		hunger = 0
 		health -= 1.0 * delta
-		if health <= 0 and not is_dead:
-			die()
+		if health <= 0 and not is_dead: die()
 			
-	# ПАССИВНЫЙ ДОХОД ОТ БИЗНЕСА
 	if has_business:
 		business_timer += delta
-		if business_timer >= 60.0: # Раз в минуту
-			money += 500 + (level * 100) # Чем выше уровень, тем больше доход
+		if business_timer >= 60.0:
+			money += 500 + (level * 100)
 			business_timer = 0.0
-			print("Бизнес принес доход: +", 500 + (level * 100), " Р")
 
 func _input(event):
 	if event is InputEventMouseMotion and not in_car and not is_dead:
@@ -106,11 +95,9 @@ func start_smoking():
 	if not is_smoking:
 		is_smoking = true
 		smoke_timer = 10.0
-		print("Ты закурил...")
 
 func interact():
 	if is_dead: return
-	
 	var space_state = get_world_3d().direct_space_state
 	var query = PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * 3.0)
 	query.exclude = [self.get_rid()]
@@ -118,14 +105,19 @@ func interact():
 	
 	if result:
 		var target = result.collider
-		
 		if target.name.to_lower().contains("car") and not in_car:
 			enter_car(target)
+		elif target.name == "SchoolDoor":
+			get_tree().change_scene_to_file("res://SchoolInterior.tscn")
+		elif target.name == "Desk":
+			# Начинаем тест, если за партой
+			var school = get_parent()
+			if school.has_method("start_test"):
+				school.start_test()
 		elif target.name == "Shop":
 			if money >= 300:
 				money -= 300
 				hunger = min(100.0, hunger + 30.0)
-				print("Ты купил еду. Голод: ", int(hunger))
 		elif target.name == "CarShop":
 			if money >= 50000 and not has_car:
 				money -= 50000
@@ -138,45 +130,32 @@ func interact():
 			if money >= 10000 and not has_business:
 				money -= 10000
 				has_business = true
-				print("Ты купил бизнес! Теперь он приносит пассивный доход.")
 		elif target.name == "GunShop":
-			# Оружейный магазин
 			if money >= 500 and not has_bat:
 				money -= 500
 				has_bat = true
-				print("Ты купил биту за 500 Р!")
 			elif money >= 2000 and has_bat and not has_gun:
 				money -= 2000
 				has_gun = true
-				print("Ты купил пистолет за 2000 Р!")
 		elif target.name == "Gym":
-			# Качалка (прокачка)
 			if money >= 1000 and exp >= 100:
 				money -= 1000
 				exp -= 100
 				level += 1
 				health += 20
-				print("Ты прокачался! Уровень: ", level)
-			else:
-				print("Не хватает денег или опыта!")
 		elif target.name == "Mall":
-			if target.has_method("interact"):
-				target.interact()
+			if target.has_method("interact"): target.interact()
 		elif target.name == "RentDoor":
 			if not has_apartment and money >= 3000:
 				money -= 3000
 				has_apartment = true
-				print("Ты снял квартиру!")
 		elif target.name == "Bed" and has_apartment:
 			health = 100
 			hunger = 100
-			print("Ты поспал.")
 		elif target.name == "Hospital":
-			if target.has_method("interact"):
-				target.interact()
+			if target.has_method("interact"): target.interact()
 		elif target.name == "PoliceStation":
-			if target.has_method("interact"):
-				target.interact()
+			if target.has_method("interact"): target.interact()
 		elif target.name.to_lower().contains("job"):
 			job_system.start_job("Курьер", 500)
 

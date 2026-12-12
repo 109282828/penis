@@ -78,7 +78,6 @@ func spawn_mall(pos: Vector3):
 	col.shape = shape
 	col.position = Vector3(0, 15, 0)
 	body.add_child(col)
-	
 	add_child(body)
 
 func spawn_car_shop(pos: Vector3):
@@ -105,5 +104,52 @@ func spawn_car_shop(pos: Vector3):
 	col.shape = shape
 	col.position = Vector3(0, 4, 0)
 	body.add_child(col)
+	add_child(body)
+
+func spawn_hospital(pos: Vector3):
+	var body = StaticBody3D.new()
+	body.name = "Hospital"
+	body.position = pos
+	body.set_script(load("res://Hospital.gd"))
 	
+	var mesh = MeshInstance3D.new()
+	var box = BoxMesh.new()
+	box.size = Vector3(20, 12, 20)
+	mesh.mesh = box
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.9, 0.9, 0.9) # Белая больница
+	mesh.material_override = mat
+	mesh.position = Vector3(0, 6, 0)
+	body.add_child(mesh)
+	
+	var col = CollisionShape3D.new()
+	var shape = BoxShape3D.new()
+	shape.size = Vector3(20, 12, 20)
+	col.shape = shape
+	col.position = Vector3(0, 6, 0)
+	body.add_child(col)
+	add_child(body)
+
+func spawn_police_station(pos: Vector3):
+	var body = StaticBody3D.new()
+	body.name = "PoliceStation"
+	body.position = pos
+	body.set_script(load("res://PoliceStation.gd"))
+	
+	var mesh = MeshInstance3D.new()
+	var box = BoxMesh.new()
+	box.size = Vector3(20, 12, 20)
+	mesh.mesh = box
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.1, 0.1, 0.5) # Темно-синий участок
+	mesh.material_override = mat
+	mesh.position = Vector3(0, 6, 0)
+	body.add_child(mesh)
+	
+	var col = CollisionShape3D.new()
+	var shape = BoxShape3D.new()
+	shape.size = Vector3(20, 12, 20)
+	col.shape = shape
+	col.position = Vector3(0, 6, 0)
+	body.add_child(col)
 	add_child(body)

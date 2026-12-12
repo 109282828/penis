@@ -7,17 +7,41 @@ var steering = 2.0
 var is_occupied = false
 var hit_cooldown = 0.0
 
-# Ссылки на колеса и стекла (если они есть в модели)
 var wheels = []
 var windows = []
 
 func _ready():
-	# Ищем колеса и стекла по именам в 3D-модели
+	# Умный поиск колес и стекол при спавне машины
+	auto_detect_parts()
+
+func auto_detect_parts():
+	# Пробегаемся по всем дочерним мешам
 	for child in find_children("*", "MeshInstance3D", true, false):
-		if "wheel" in child.name.to_lower():
+		var name_lower = child.name.to_lower()
+		
+		# Если в названии уже есть wheel или window - берем их
+		if "wheel" in name_lower or "tire" in name_lower:
 			wheels.append(child)
-		elif "window" in child.name.to_lower() or "glass" in child.name.to_lower():
+		elif "window" in name_lower or "glass" in name_lower:
 			windows.append(child)
+		else:
+			# Если названия стандартные (Cube, Object), анализируем размеры и позицию
+			if child.mesh is BoxMesh:
+				var size = child.mesh.size
+				# Если деталь плоская и маленькая - это стекло
+				if size.y < 0.2 and size.x > 0.5:
+					windows.append(child)
+					child.name = "Window_" + str(windows.size())
+				# Если деталь круглая (или маленькая по всем осям) и низко - колесо
+				elif size.x < 1.0 and size.z < 1.0 and child.position.y < 1.0:
+					wheels.append(child)
+					child.name = "Wheel_" + str(wheels.size())
+			elif child.mesh is CylinderMesh:
+				# Если это цилиндр - 100% колесо
+				wheels.append(child)
+				child.name = "Wheel_" + str(wheels.size())
+				
+	print("Автоопределение: найдено колес - ", wheels.size(), ", стекол - ", windows.size())
 
 func _physics_process(delta):
 	if hit_cooldown > 0:
@@ -27,10 +51,9 @@ func _physics_process(delta):
 		var input_forward = Input.get_axis("move_backward", "move_forward")
 		var input_steer = Input.get_axis("move_left", "move_right")
 		
-		# Если колеса спущены, скорость падает
 		var current_max_speed = max_speed
 		if wheels.size() > 0 and wheels[0].get_meta("flat", false):
-			current_max_speed = max_speed * 0.3 # Едем медленно
+			current_max_speed = max_speed * 0.3
 			
 		if input_forward != 0:
 			speed += input_forward * acceleration * delta
@@ -55,17 +78,14 @@ func _physics_process(delta):
 					add_dent(collision.get_position())
 
 func shoot_tire():
-	# Вызывается, когда пуля попадает в колесо
 	if wheels.size() > 0:
 		wheels[0].set_meta("flat", true)
-		wheels[0].scale.y = 0.5 # Визуально сплющиваем
+		wheels[0].scale.y = 0.5
 		print("Колесо спущено!")
 
 func shoot_window():
-	# Вызывается, когда пуля попадает в стекло
 	if windows.size() > 0:
-		windows[0].visible = false # Стекло исчезает
-		# Спавним осколки
+		windows[0].visible = false
 		var particles = GPUParticles3D.new()
 		particles.amount = 30
 		particles.lifetime = 1.0
@@ -74,7 +94,7 @@ func shoot_window():
 		
 		var mat = StandardMaterial3D.new()
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = Color(0.8, 0.9, 1.0, 0.5) # Прозрачно-голубой
+		mat.albedo_color = Color(0.8, 0.9, 1.0, 0.5)
 		
 		var mesh = BoxMesh.new()
 		mesh.material = mat

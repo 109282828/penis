@@ -11,6 +11,16 @@ var money = 500
 var wanted = 0
 var has_car = false
 var has_apartment = false
+var has_business = false
+var business_timer = 0.0
+
+# ОРУЖИЕ
+var has_bat = false
+var has_gun = false
+
+# ПРОКАЧКА
+var level = 1
+var exp = 0.0
 
 var in_car = false
 var current_car = null
@@ -71,6 +81,14 @@ func _physics_process(delta):
 		health -= 1.0 * delta
 		if health <= 0 and not is_dead:
 			die()
+			
+	# ПАССИВНЫЙ ДОХОД ОТ БИЗНЕСА
+	if has_business:
+		business_timer += delta
+		if business_timer >= 60.0: # Раз в минуту
+			money += 500 + (level * 100) # Чем выше уровень, тем больше доход
+			business_timer = 0.0
+			print("Бизнес принес доход: +", 500 + (level * 100), " Р")
 
 func _input(event):
 	if event is InputEventMouseMotion and not in_car and not is_dead:
@@ -81,6 +99,14 @@ func _input(event):
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
+	if event is InputEventKey and event.pressed and event.keycode == KEY_C:
+		start_smoking()
+
+func start_smoking():
+	if not is_smoking:
+		is_smoking = true
+		smoke_timer = 10.0
+		print("Ты закурил...")
 
 func interact():
 	if is_dead: return
@@ -100,19 +126,39 @@ func interact():
 				money -= 300
 				hunger = min(100.0, hunger + 30.0)
 				print("Ты купил еду. Голод: ", int(hunger))
-			else:
-				print("Не хватает денег на еду!")
 		elif target.name == "CarShop":
 			if money >= 50000 and not has_car:
 				money -= 50000
 				has_car = true
-				print("Ты купил машину за 50000 Р!")
 				var car_scene = load("res://models/car.glb").instantiate()
 				car_scene.position = global_position + Vector3(3, 0, 0)
 				car_scene.set_script(load("res://CarSystem.gd"))
 				get_parent().add_child(car_scene)
+		elif target.name == "Business":
+			if money >= 10000 and not has_business:
+				money -= 10000
+				has_business = true
+				print("Ты купил бизнес! Теперь он приносит пассивный доход.")
+		elif target.name == "GunShop":
+			# Оружейный магазин
+			if money >= 500 and not has_bat:
+				money -= 500
+				has_bat = true
+				print("Ты купил биту за 500 Р!")
+			elif money >= 2000 and has_bat and not has_gun:
+				money -= 2000
+				has_gun = true
+				print("Ты купил пистолет за 2000 Р!")
+		elif target.name == "Gym":
+			# Качалка (прокачка)
+			if money >= 1000 and exp >= 100:
+				money -= 1000
+				exp -= 100
+				level += 1
+				health += 20
+				print("Ты прокачался! Уровень: ", level)
 			else:
-				print("Не хватает денег или машина уже есть!")
+				print("Не хватает денег или опыта!")
 		elif target.name == "Mall":
 			if target.has_method("interact"):
 				target.interact()
@@ -121,8 +167,6 @@ func interact():
 				money -= 3000
 				has_apartment = true
 				print("Ты снял квартиру!")
-			else:
-				print("Не хватает денег на аренду!")
 		elif target.name == "Bed" and has_apartment:
 			health = 100
 			hunger = 100
@@ -152,5 +196,4 @@ func die():
 	global_position = Vector3(0, 2, 50)
 
 func go_to_jail():
-	print("Ты арестован! Тебя везут в участок.")
-	global_position = Vector3(500, 2, 500) # Телепорт в тюрьму
+	global_position = Vector3(500, 2, 500)

@@ -65,8 +65,6 @@ func _physics_process(delta):
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
-	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
-		make_paper_plane()
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -82,38 +80,18 @@ func interact():
 			enter_school()
 		elif target.name == "ApartmentDoor":
 			rob_apartment()
-		elif target.name == "Desk" and in_classroom:
-			sit_at_desk()
 		elif target.name == "LombardDoor":
 			sell_loot()
+
+func enter_school():
+	print("Ты зашел в школу.")
+	# Загружаем сцену коридора
+	get_tree().change_scene_to_file("res://SchoolInterior.tscn")
 
 func ride_bike(bike):
 	if not on_bike:
 		on_bike = true
 		current_bike = bike
-		print("Ты сел на велик. WASD - ехать, F - слезть.")
 	else:
 		on_bike = false
 		current_bike = null
-		print("Ты слез с велика.")
-
-func enter_school():
-	if not in_school_building:
-		in_school_building = true
-		print("Ты зашел в школу. Найди класс.")
-		# Телепорт внутрь
-		global_position = Vector3(150, 2, -90)
-	else:
-		in_school_building = false
-		print("Ты вышел из школы.")
-		global_position = Vector3(150, 2, -95)
-
-func sit_at_desk():
-	if in_classroom and not is_seated:
-		is_seated = true
-		# Проверка на звонок
-		var school = get_parent().get_node("SchoolSystem")
-		if school.bell_rung:
-			print("Ты успел сесть! Урок начинается.")
-		else:
-			print("Ты сел за парту. Жди звонка.")

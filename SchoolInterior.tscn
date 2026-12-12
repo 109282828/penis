@@ -1,8 +1,14 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://SchoolInterior.gd" id="1"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+[sub_resource type="StandardMaterial3D" id="mat_floor"]
+albedo_color = Color(0.6, 0.5, 0.4, 1) # Деревянный пол
+[sub_resource type="StandardMaterial3D" id="mat_wall"]
+albedo_color = Color(0.8, 0.8, 0.9, 1) # Светлые стены
+[sub_resource type="StandardMaterial3D" id="mat_desk"]
+albedo_color = Color(0.4, 0.2, 0.1, 1) # Коричневые парты
 
 [node name="SchoolInterior" type="Node3D"]
 script = ExtResource("1")
@@ -15,47 +21,49 @@ shadow_enabled = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 use_collision = true
 size = Vector3(20, 1, 20)
+material = SubResource("mat_floor")
 
-[node name="Wall1" type="CSGBox3D" parent="."]
+[node name="Walls" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -10)
 use_collision = true
 size = Vector3(20, 4, 1)
+material = SubResource("mat_wall")
 
-[node name="Wall2" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2, 0)
+# ПАРТЫ
+[node name="Desk1" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.5, 0)
 use_collision = true
-size = Vector3(1, 4, 20)
+size = Vector3(1, 1, 2)
+material = SubResource("mat_desk")
+name = "Desk"
 
-[node name="Wall3" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2, 0)
+[node name="Desk2" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 use_collision = true
-size = Vector3(1, 4, 20)
+size = Vector3(1, 1, 2)
+material = SubResource("mat_desk")
+name = "Desk"
 
-# ДВЕРИ
+[node name="Desk3" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.5, 0)
+use_collision = true
+size = Vector3(1, 1, 2)
+material = SubResource("mat_desk")
+name = "Desk"
+
+# ДВЕРЬ ВЫХОДА
 [node name="ClassDoor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 10)
 use_collision = true
-size = Vector3(0.5, 3, 2)
+size = Vector3(2, 3, 0.5)
+material = SubResource("mat_wall")
 name = "ClassDoor"
 
-[node name="ToiletDoor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.5, 0)
-use_collision = true
-size = Vector3(0.5, 3, 2)
-name = "ToiletDoor"
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5)
 
-[node name="PrincipalDoor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -8)
-use_collision = true
-size = Vector3(2, 3, 0.5)
-name = "PrincipalDoor"
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("BoxShape3D_1")
 
-[node name="ExitDoor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 8)
-use_collision = true
-size = Vector3(2, 3, 0.5)
-name = "ExitDoor"
-
-# Камера для вида сверху (чтобы не ебаться с 3D-перемещением внутри)
-[node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 15)
+[node name="Camera3D" type="Camera3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)

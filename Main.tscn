@@ -1,11 +1,27 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://World.gd" id="1"]
 [ext_resource type="Script" path="res://Player.gd" id="2"]
 [ext_resource type="PackedScene" path="res://UI.tscn" id="3"]
-[ext_resource type="Script" path="res://Car.gd" id="4"] # Используем для велика
+[ext_resource type="Script" path="res://Car.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+
+# МАТЕРИАЛЫ (ЦВЕТА)
+[sub_resource type="StandardMaterial3D" id="mat_floor"]
+albedo_color = Color(0.3, 0.3, 0.35, 1) # Темно-серый асфальт
+
+[sub_resource type="StandardMaterial3D" id="mat_house"]
+albedo_color = Color(0.8, 0.6, 0.4, 1) # Кирпичный дом
+
+[sub_resource type="StandardMaterial3D" id="mat_school"]
+albedo_color = Color(0.9, 0.9, 0.8, 1) # Светлое здание школы
+
+[sub_resource type="StandardMaterial3D" id="mat_bike"]
+albedo_color = Color(0.8, 0.1, 0.1, 1) # Красный велик
+
+[sub_resource type="StandardMaterial3D" id="mat_pawnshop"]
+albedo_color = Color(0.1, 0.6, 0.1, 1) # Зеленый ломбард
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -13,47 +29,48 @@ script = ExtResource("1")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 20, 0)
 shadow_enabled = true
+light_color = Color(1, 0.9, 0.8) # Теплый солнечный свет
 
 [node name="Floor" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 use_collision = true
-size = Vector3(500, 1, 500)
+size = Vector3(2000, 1, 2000)
+material = SubResource("mat_floor")
 
-# ДОМ ИГРОКА (Спавн)
+# ДОМ ИГРОКА
 [node name="House" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 use_collision = true
 size = Vector3(10, 6, 10)
+material = SubResource("mat_house")
 
-# ВЕЛИК (Возле дома)
+# ВЕЛИК
 [node name="Bike" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.5, 0)
 use_collision = true
 size = Vector3(0.5, 1, 2)
+material = SubResource("mat_bike")
 script = ExtResource("4")
 
-# ШКОЛА (Далеко от дома)
+# ШКОЛА
 [node name="SchoolDoor" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 1.5, -100)
 use_collision = true
 size = Vector3(2, 3, 0.5)
+material = SubResource("mat_school")
 
 [node name="SchoolBuilding" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 5, -105)
 use_collision = true
 size = Vector3(30, 10, 20)
+material = SubResource("mat_school")
 
 # ЛОМБАРД
 [node name="PawnShop" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 2, 50)
 use_collision = true
 size = Vector3(8, 4, 8)
-
-# КВАРТИРА ДЛЯ ВЗЛОМА
-[node name="ApartmentDoor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 1.5, -80)
-use_collision = true
-size = Vector3(1.5, 3, 0.5)
+material = SubResource("mat_pawnshop")
 
 [node name="Player" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5)

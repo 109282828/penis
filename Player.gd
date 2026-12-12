@@ -17,6 +17,7 @@ var has_bat = false
 var has_gun = false
 var level = 1
 var exp = 0.0
+var police_called = false
 
 var in_car = false
 var current_car = null
@@ -79,6 +80,15 @@ func _physics_process(delta):
 			money += 500 + (level * 100)
 			business_timer = 0.0
 
+	# ВЫЗОВ ПОЛИЦИИ ПРИ РОЗЫСКЕ
+	if wanted > 0 and not police_called:
+		var spawner = get_parent().get_node_or_null("Spawner")
+		if spawner:
+			spawner.spawn_police(self)
+			police_called = true
+	elif wanted == 0:
+		police_called = false
+
 func _input(event):
 	if event is InputEventMouseMotion and not in_car and not is_dead:
 		rotate_y(-event.relative.x * mouse_sensitivity)
@@ -99,21 +109,22 @@ func interact():
 	if result:
 		var target = result.collider
 		if target.name.to_lower().contains("car") and not in_car:
-			# Если смотрим на заднюю часть машины (багажник)
-			if target.global_position.z < global_position.z - 1.0:
-				if target.has_method("interact_trunk"):
-					target.interact_trunk(self)
-			else:
-				enter_car(target)
+			enter_car(target)
 		elif target.name == "SchoolDoor":
 			get_tree().change_scene_to_file("res://SchoolInterior.tscn")
 		elif target.name == "Desk":
 			var school = get_parent()
 			if school.has_method("start_test"): school.start_test()
 		elif target.name == "Shop":
-			if money >= 300:
-				money -= 300
-				hunger = min(100.0, hunger + 30.0)
+			# Ограбление магазина (если есть оружие)
+			if has_bat or has_gun:
+				money += 2000
+				wanted = 3
+				print("Ты ограбил магазин на 2000 Р! Полиция в пути.")
+			else:
+				if money >= 300:
+					money -= 300
+					hunger = min(100.0, hunger + 30.0)
 		elif target.name == "CarShop":
 			if money >= 50000 and not has_car:
 				money -= 50000
@@ -170,4 +181,6 @@ func die():
 	global_position = Vector3(0, 2, 50)
 
 func go_to_jail():
-	global_position = Vector3(500, 2, 500)
+	print("Ты арестован и отправлен в участок!")
+	wanted = 0
+	global_position = Vector3(200, 2, 200) # Телепорт к полицейскому участку

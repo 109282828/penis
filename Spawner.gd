@@ -63,6 +63,15 @@ func spawn_car_shop(pos: Vector3):
 	body.add_child(col)
 	add_child(body)
 	
-	# Спавним 3 машины перед автосалоном для продажи
 	for i in range(3):
 		spawn_random_car(pos + Vector3(-6 + (i * 6), 0, -12))
+
+func spawn_police(player: Node3D):
+	var police = CharacterBody3D.new()
+	police.name = "PoliceCar"
+	police.set_script(load("res://PoliceCar.gd"))
+	police.target = player
+	police.is_chasing = true
+	police.position = player.global_position + Vector3(20, 0, 20) # Спавн недалеко
+	add_child(police)
+	print("ПОЛИЦИЯ ВЫЕХАЛА НА ПОИСКИ!")

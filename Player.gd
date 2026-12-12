@@ -9,17 +9,14 @@ var health = 100.0
 var money = 1000
 var wanted = 0
 
+var network_mgr = null
+
 func _ready():
 	camera = get_node_or_null("Camera3D")
-	
-	# Если это не наш игрок, отключаем физику (управляется по сети)
-	if not is_multiplayer_authority():
-		set_physics_process(false)
+	network_mgr = get_parent().get_node_or_null("MultiplayerManager")
 
 func _physics_process(delta):
-	if not is_multiplayer_authority():
-		return # Управляем только своим игроком
-	
+	# Движение (как обычно)
 	if not is_on_floor():
 		velocity.y -= 9.8 * delta
 	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
@@ -34,18 +31,12 @@ func _physics_process(delta):
 		velocity.z = move_toward(velocity.z, 0, SPEED)
 	move_and_slide()
 	
-	# Отправляем позицию на сервер
-	if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
-		sync_position.rpc(global_position, rotation.y)
-
-@rpc("any_peer", "unreliable")
-func sync_position(pos: Vector3, rot_y: float):
-	if not is_multiplayer_authority():
-		global_position = global_position.lerp(pos, 0.2) # Плавное движение
-		rotation.y = rot_y
+	# Отправляем координаты на сервер, если мы в сети
+	if network_mgr:
+		network_mgr.send_move(global_position)
 
 func _input(event):
-	if is_multiplayer_authority() and event is InputEventMouseMotion:
+	if event is InputEventMouseMotion:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		camera.rotate_x(-event.relative.y * mouse_sensitivity)
 		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)

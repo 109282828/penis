@@ -19,8 +19,16 @@ func _ready():
 	$Player.set_physics_process(false)
 	
 	setup_environment()
-	load_models() # Загружаем твои 3D-модели
+	load_models()
 	generate_city()
+	
+	# ГЕНЕРАЦИЯ 3D ТРАВЫ
+	if ResourceLoader.exists("res://models/grass.glb"):
+		var grass_scene = load("res://models/grass.glb")
+		var grass_gen = Node3D.new()
+		grass_gen.set_script(load("res://GrassGenerator.gd"))
+		add_child(grass_gen)
+		grass_gen.generate_grass(grass_scene, 2000, 3000) # 3000 кустов по всей карте
 	
 	menu_camera = Camera3D.new()
 	menu_camera.position = Vector3(0, 300, 300)
@@ -42,20 +50,17 @@ func setup_environment():
 	add_child(world_env)
 
 func load_models():
-	# Список всех моделей, которые ты скачал
 	var model_names = [
-		"house", "school", "shop", "business", "pawnshop", "prison", # Здания
-		"car", "police_car", "bike", # Транспорт
-		"tree", "bush", "lamp", "bench", "trash", "traffic_light", "sign", "bus_stop", "mailbox", "hydrant", # Улица
-		"desk", "chair", "bed", "sofa", "table", "tv", "toilet", "bars", "loot" # Мебель и объекты
+		"house", "school", "shop", "business", "pawnshop", "prison",
+		"car", "police_car", "bike",
+		"tree", "bush", "lamp", "bench", "trash", "traffic_light", "sign", "bus_stop", "mailbox", "hydrant",
+		"desk", "chair", "bed", "sofa", "table", "tv", "toilet", "bars", "loot"
 	]
 	
-	# Загружаем каждую модель, если файл существует
 	for m_name in model_names:
 		var path = "res://models/" + m_name + ".glb"
 		if ResourceLoader.exists(path):
 			models[m_name] = load(path)
-			print("Успешно загружено: ", m_name)
 		else:
 			print("ВНИМАНИЕ: Файл не найден: ", path)
 
@@ -66,7 +71,6 @@ func generate_city():
 	plane.size = Vector2(4000, 4000)
 	floor_mesh.mesh = plane
 	var floor_mat = StandardMaterial3D.new()
-	# Если есть текстура, вешаем ее, иначе темный цвет
 	if ResourceLoader.exists("res://textures/asphalt.jpg"):
 		floor_mat.albedo_texture = load("res://textures/asphalt.jpg")
 		floor_mat.uv1_scale = Vector3(100, 100, 1)
@@ -76,24 +80,17 @@ func generate_city():
 	add_child(floor_mesh)
 	
 	# --- УНИКАЛЬНЫЕ ЗДАНИЯ ---
-	# Дом игрока (рядом)
 	spawn_model("house", Vector3(0, 0, 50), Vector3(2, 2, 2))
-	# Школа
 	spawn_model("school", Vector3(100, 0, 100), Vector3(2, 2, 2))
-	# Магазин
 	spawn_model("shop", Vector3(-50, 0, 50), Vector3(1.5, 1.5, 1.5))
-	# Бизнес-центр
 	spawn_model("business", Vector3(-100, 0, -100), Vector3(2, 3, 2))
-	# Ломбард
 	spawn_model("pawnshop", Vector3(-50, 0, -50), Vector3(1.5, 1.5, 1.5))
 	
 	# --- ГЕНЕРАЦИЯ ОБЫЧНЫХ ДОМОВ ---
-	for x in range(-1000, 1000, 80): # Шаг 80 метров, чтобы не было каши
+	for x in range(-1000, 1000, 80):
 		for z in range(-1000, 1000, 80):
-			# Пропускаем центр, чтобы не застроить спавн
 			if abs(x) < 150 and abs(z) < 150: continue
-			
-			var random_model = "house" # Если нет модели обычного дома, используем дом игрока
+			var random_model = "house"
 			spawn_model(random_model, Vector3(x, 0, z), Vector3(randf_range(1.0, 2.0), randf_range(1.0, 2.0), randf_range(1.0, 2.0)))
 			
 	# --- РАССТАНОВКА УЛИЧНЫХ МЕЛОЧЕЙ ---
@@ -103,10 +100,8 @@ func generate_city():
 		var rand_item = ["tree", "bush", "lamp", "bench", "trash", "mailbox", "hydrant"].pick_random()
 		spawn_model(rand_item, Vector3(rx, 0, rz), Vector3(1, 1, 1))
 
-# Функция создания объекта из модели
 func spawn_model(model_name: String, pos: Vector3, scale_vec: Vector3):
 	if not models.has(model_name):
-		# Если модель не загружена, создаем куб-заглушку, чтобы игра не вылетала
 		var box = MeshInstance3D.new()
 		box.mesh = BoxMesh.new()
 		box.position = pos + Vector3(0, 2, 0)
@@ -115,22 +110,22 @@ func spawn_model(model_name: String, pos: Vector3, scale_vec: Vector3):
 		
 	var body = StaticBody3D.new()
 	body.position = pos
+	body.name = model_name # Даем имя, чтобы двери можно было искать по имени
 	
-	# Добавляем меш модели
 	var mesh_inst = MeshInstance3D.new()
-	mesh_inst.mesh = models[model_name].duplicate() # Дублируем, чтобы можно было менять масштаб
+	mesh_inst.mesh = models[model_name].duplicate()
 	mesh_inst.scale = scale_vec
 	body.add_child(mesh_inst)
 	
-	# Создаем коллизию (коробку вокруг модели)
 	var col = CollisionShape3D.new()
 	var shape = BoxShape3D.new()
-	# Базовый размер коллизии для зданий
+	
+	# Если это здание - делаем большую коллизию, если мелочь - маленькую
 	if ["house", "school", "shop", "business", "pawnshop"].has(model_name):
 		shape.size = Vector3(10 * scale_vec.x, 10 * scale_vec.y, 10 * scale_vec.z)
-		col.position = Vector3(0, 5 * scale_vec.y, 0) # Поднимаем коллизию
+		col.position = Vector3(0, 5 * scale_vec.y, 0)
 	else:
-		shape.size = Vector3(1, 2, 1) # Для мелочей
+		shape.size = Vector3(1, 2, 1)
 		col.position = Vector3(0, 1, 0)
 		
 	col.shape = shape

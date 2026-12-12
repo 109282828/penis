@@ -15,8 +15,6 @@ var police_instance = null
 var helicopter_spawned = false
 var helicopter_instance = null
 var peer = ENetMultiplayerPeer.new()
-
-# Камера для меню
 var menu_camera: Camera3D
 
 func _ready():
@@ -30,26 +28,54 @@ func _ready():
 	ui_label_apt = $UI/AptLabel
 	ui_label_weapon = $UI/WeaponLabel
 	
-	# СКРЫВАЕМ ИНТЕРФЕЙС И ИГРОКА ДО НАЧАЛА ИГРЫ
+	# НАСТРОЙКА ТУМАНА (чтобы не лагало на огромной карте)
+	var env = Environment.new()
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.4, 0.4, 0.4)
+	env.fog_density = 0.005
+	var world_env = WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+	
+	# ГЕНЕРАЦИЯ ГОРОДА (раскидываем 500 зданий по карте)
+	generate_city()
+	
+	# СКРЫВАЕМ ИНТЕРФЕЙС
 	$UI.hide()
 	$Player.hide()
 	$Player.set_physics_process(false)
 	
-	# Создаем камеру для красивого фона
+	# КАМЕРА ДЛЯ МЕНЮ
 	menu_camera = Camera3D.new()
-	menu_camera.position = Vector3(0, 20, 30)
+	menu_camera.position = Vector3(100, 200, 300)
 	add_child(menu_camera)
 	menu_camera.current = true
 	
 	show_main_menu()
 
+func generate_city():
+	# Создаем 500 зданий (кубов) в случайных местах
+	var building_mesh = BoxMesh.new()
+	var building_mat = StandardMaterial3D.new()
+	building_mat.albedo_color = Color(0.2, 0.2, 0.25) # Темно-серый цвет
+	
+	for i in range(500):
+		var b = MeshInstance3D.new()
+		b.mesh = building_mesh
+		b.material_override = building_mat
+		# Разбрасываем по карте от -2000 до 2000
+		var x = randf_range(-2000, 2000)
+		var z = randf_range(-2000, 2000)
+		var height = randf_range(10, 50) # Высота здания
+		b.scale = Vector3(randf_range(5, 15), height, randf_range(5, 15))
+		b.position = Vector3(x, height / 2, z)
+		add_child(b)
+
 func _process(delta):
-	# Вращаем камеру в меню
 	if $MainMenu:
 		menu_camera.look_at(Vector3(0, 0, 0))
-		menu_camera.rotate_y(delta * 0.2)
+		menu_camera.rotate_y(delta * 0.1)
 	
-	# Обновляем UI только если игра запущена
 	var player = $Player
 	if player and not $MainMenu:
 		ui_label_money.text = "Деньги: " + str(player.money) + " Р"
@@ -76,7 +102,6 @@ func show_main_menu():
 	menu.name = "MainMenu"
 	add_child(menu)
 	
-	# Делаем меню красивее (полупрозрачный фон)
 	var bg = ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.6)
 	bg.size = get_viewport().size
@@ -105,19 +130,12 @@ func show_main_menu():
 	btn_host.custom_minimum_size = Vector2(300, 50)
 	btn_host.pressed.connect(_on_host_game)
 	panel.add_child(btn_host)
-	
-	var btn_join = Button.new()
-	btn_join.text = "ПОДКЛЮЧИТЬСЯ"
-	btn_join.custom_minimum_size = Vector2(300, 50)
-	btn_join.pressed.connect(_on_join_game)
-	panel.add_child(btn_join)
 
 func _on_single_player():
 	$MainMenu.queue_free()
 	$Player.show()
 	$Player.set_physics_process(true)
 	$UI.show()
-	# Возвращаем камеру игроку
 	$Player.get_node("Camera3D").current = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
@@ -129,9 +147,6 @@ func _on_host_game():
 	$Player.get_node("Camera3D").current = true
 	var room_code = str(randi_range(7000, 9000))
 	print("Код комнаты: ", room_code)
-
-func _on_join_game():
-	print("Ввод кода (в разработке)")
 
 func spawn_police():
 	if ResourceLoader.exists("res://Police.tscn"):

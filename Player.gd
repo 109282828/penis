@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 const SPEED = 5.0
+const BIKE_SPEED = 15.0
 const JUMP_VELOCITY = 4.5
 var mouse_sensitivity = 0.002
 var camera: Camera3D
@@ -16,6 +17,7 @@ var grade = 5
 func _ready():
 	camera = $Camera3D
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	load_game() # Загружаем прогресс при старте
 
 func _physics_process(delta):
 	if not in_jail:
@@ -33,30 +35,43 @@ func _physics_process(delta):
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
 
-func _unhandled_input(event):
-	if event.is_action_pressed("interact"):
-		interact()
+func _input(event):
+	if event is InputEventMouseMotion:
+		# Если на велике, крутим только камеру, а не всего игрока
+		if on_bike:
+			camera.rotate_y(-event.relative.x * mouse_sensitivity)
+			camera.rotate_x(-event.relative.y * mouse_sensitivity)
+		else:
+			rotate_y(-event.relative.x * mouse_sensitivity)
+			camera.rotate_x(-event.relative.y * mouse_sensitivity)
+		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
 
-func interact():
-	var space_state = get_world_3d().direct_space_state
-	var query = PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * 3.0)
-	query.exclude = [self.get_rid()]
-	var result = space_state.intersect_ray(query)
-	
-	if result:
-		var target = result.collider
-		if target.name == "SchoolDoor":
-			get_tree().change_scene_to_file("res://SchoolInterior.tscn")
-		elif target.name == "Bike":
-			if not on_bike:
-				on_bike = true
-				current_bike = target
-			else:
-				on_bike = false
-				current_bike = null
+func _notification(what):
+	# Сохраняем игру, когда закрываем окно
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_game()
+		get_tree().quit()
 
-func go_to_jail():
-	in_jail = true
-	wanted = 0
-	print("Ты арестован. Тебя везут в участок.")
-	get_tree().change_scene_to_file("res://Prison.tscn")
+func save_game():
+	var data = {
+		"health": health,
+		"money": money,
+		"wanted": wanted,
+		"grade": grade
+	}
+	var file = FileAccess.open("user://savegame.json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	print("Игра сохранена!")
+
+func load_game():
+	if FileAccess.file_exists("user://savegame.json"):
+		var file = FileAccess.open("user://savegame.json", FileAccess.READ)
+		var data = JSON.parse_string(file.get_as_text())
+		file.close()
+		if data:
+			health = data.get("health", 100)
+			money = data.get("money", 1000)
+			wanted = data.get("wanted", 0)
+			grade = data.get("grade", 5)
+			print("Игра загружена!")

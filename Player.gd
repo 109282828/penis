@@ -11,6 +11,7 @@ var food = 0
 var money = 500
 var wanted = 0
 var in_jail = false
+var grade = 5 # Оценки в школе
 
 func _ready():
 	camera = $Camera3D
@@ -40,13 +41,11 @@ func _physics_process(delta):
 
 	move_and_slide()
 	
-	# Голод тратится со временем
 	hunger -= 0.5 * delta
 	if hunger <= 0:
 		hunger = 0
-		health -= 1.0 * delta # Умираешь от голода
+		health -= 1.0 * delta
 	
-	# Восстановление здоровья
 	if health < 100 and hunger > 20:
 		health += 0.1 * delta
 		if health > 100: health = 100
@@ -56,6 +55,8 @@ func _unhandled_input(event):
 		interact()
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F:
 		eat_food()
+	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
+		call_police()
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -76,6 +77,24 @@ func interact():
 			steal_car()
 		elif target.name == "Shop":
 			buy_food()
+		elif target.name == "School":
+			go_to_school()
+
+func go_to_school():
+	if hunger < 20 or health < 20:
+		print("Ты слишком слаб для школы.")
+		return
+	print("Ты пошел в школу. Оценка: ", grade)
+	if grade < 2:
+		print("Мама будет ругаться.")
+		health -= 10
+	else:
+		print("Ты молодец. Мама довольна.")
+
+func call_police():
+	print("Ты достал телефон и вызвал полицию.")
+	wanted = 0
+	print("Розыск сброшен.")
 
 func steal_car():
 	wanted = 3
@@ -86,7 +105,8 @@ func steal_car():
 
 func go_to_jail():
 	in_jail = true
-	print("ТЫ В ТЮРЬМЕ")
+	print("ТЫ В ТЮРЬМЕ. Штраф 1000Р или взятка 500Р")
+	# Выбор: взятка или штраф
 	money -= 1000
 	if money < 0: money = 0
 	health = 100

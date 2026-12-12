@@ -3,6 +3,7 @@ extends Node3D
 var car_models = []
 var car_names = ["car1", "car2", "car3", "car4"]
 var mall_model = null
+var carshop_model = null
 
 func _ready():
 	for name in car_names:
@@ -14,6 +15,10 @@ func _ready():
 		
 	if ResourceLoader.exists("res://models/mall.glb"):
 		mall_model = load("res://models/mall.glb")
+		
+	# Загружаем модель автосалона
+	if ResourceLoader.exists("res://models/carshop.glb"):
+		carshop_model = load("res://models/carshop.glb")
 
 func spawn_parking_lot(center_pos: Vector3):
 	for i in range(5):
@@ -73,25 +78,31 @@ func spawn_mall(pos: Vector3):
 		add_child(mall)
 
 func spawn_car_shop(pos: Vector3):
-	# Создаем автосалон (просто синий куб с именем CarShop)
-	var shop = StaticBody3D.new()
-	shop.name = "CarShop"
-	shop.position = pos
+	var body = StaticBody3D.new()
+	body.name = "CarShop"
+	body.position = pos
 	
-	var mesh = MeshInstance3D.new()
-	var box = BoxMesh.new()
-	box.size = Vector3(15, 8, 15)
-	mesh.mesh = box
-	var mat = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.1, 0.3, 0.8) # Синий
-	mesh.material_override = mat
-	shop.add_child(mesh)
+	if carshop_model:
+		# Если скачал модель - ставим её
+		var shop_mesh = carshop_model.instantiate()
+		body.add_child(shop_mesh)
+	else:
+		# Если не скачал - ставим синий куб
+		var shop_mesh = MeshInstance3D.new()
+		var box = BoxMesh.new()
+		box.size = Vector3(15, 8, 15)
+		shop_mesh.mesh = box
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.1, 0.3, 0.8)
+		shop_mesh.material_override = mat
+		body.add_child(shop_mesh)
 	
 	var col = CollisionShape3D.new()
 	var shape = BoxShape3D.new()
 	shape.size = Vector3(15, 8, 15)
 	col.shape = shape
-	shop.add_child(col)
+	col.position = Vector3(0, 4, 0)
+	body.add_child(col)
 	
-	add_child(shop)
+	add_child(body)
 	print("Автосалон построен!")

@@ -7,7 +7,6 @@ var menu_camera: Camera3D
 var main_menu: CanvasLayer
 var loading_screen: CanvasLayer
 
-# Словарь для хранения загруженных моделей
 var models = {}
 
 func _ready():
@@ -15,7 +14,6 @@ func _ready():
 	ui_label_health = $UI/Panel/HealthLabel
 	ui_label_wanted = $UI/Panel/WantedLabel
 	
-	# СКРЫВАЕМ ИНТЕРФЕЙС И ИГРОКА
 	$UI.hide()
 	$Player.hide()
 	$Player.set_physics_process(false)
@@ -25,7 +23,7 @@ func _ready():
 	loading_screen.set_script(load("res://LoadingScreen.gd"))
 	add_child(loading_screen)
 	
-	# ЖДЕМ 2 СЕКУНДЫ (имитация загрузки) И ГЕНЕРИРУЕМ МИР
+	# ЖДЕМ 2 СЕКУНДЫ
 	await get_tree().create_timer(2.0).timeout
 	
 	setup_environment()
@@ -38,7 +36,19 @@ func _ready():
 		var grass_gen = Node3D.new()
 		grass_gen.set_script(load("res://GrassGenerator.gd"))
 		add_child(grass_gen)
-		grass_gen.generate_grass(grass_scene, 2000, 3000) # 3000 кустов по всей карте
+		grass_gen.generate_grass(grass_scene, 2000, 3000)
+		
+	# СПАВН ПАРКОВОК И ТЦ
+	var spawner = Node3D.new()
+	spawner.set_script(load("res://Spawner.gd"))
+	add_child(spawner)
+	
+	# Спавним ТЦ в центре
+	spawner.spawn_mall(Vector3(200, 0, -200))
+	# Спавним 3 парковки в разных местах
+	spawner.spawn_parking_lot(Vector3(-200, 0, 200))
+	spawner.spawn_parking_lot(Vector3(300, 0, 100))
+	spawner.spawn_parking_lot(Vector3(-300, 0, -100))
 	
 	# УБИРАЕМ ЗАГРУЗОЧНЫЙ ЭКРАН
 	loading_screen.queue_free()
@@ -79,7 +89,7 @@ func load_models():
 			print("ВНИМАНИЕ: Файл не найден: ", path)
 
 func generate_city():
-	# --- ПОЛ (АСФАЛЬТ) ---
+	# ПОЛ (АСФАЛЬТ)
 	var floor_mesh = MeshInstance3D.new()
 	var plane = PlaneMesh.new()
 	plane.size = Vector2(4000, 4000)
@@ -93,21 +103,21 @@ func generate_city():
 	floor_mesh.material_override = floor_mat
 	add_child(floor_mesh)
 	
-	# --- УНИКАЛЬНЫЕ ЗДАНИЯ ---
+	# УНИКАЛЬНЫЕ ЗДАНИЯ
 	spawn_model("house", Vector3(0, 0, 50), Vector3(2, 2, 2))
 	spawn_model("school", Vector3(100, 0, 100), Vector3(2, 2, 2))
 	spawn_model("shop", Vector3(-50, 0, 50), Vector3(1.5, 1.5, 1.5))
 	spawn_model("business", Vector3(-100, 0, -100), Vector3(2, 3, 2))
 	spawn_model("pawnshop", Vector3(-50, 0, -50), Vector3(1.5, 1.5, 1.5))
 	
-	# --- ГЕНЕРАЦИЯ ОБЫЧНЫХ ДОМОВ ---
+	# ГЕНЕРАЦИЯ ОБЫЧНЫХ ДОМОВ
 	for x in range(-1000, 1000, 80):
 		for z in range(-1000, 1000, 80):
 			if abs(x) < 150 and abs(z) < 150: continue
 			var random_model = "house"
 			spawn_model(random_model, Vector3(x, 0, z), Vector3(randf_range(1.0, 2.0), randf_range(1.0, 2.0), randf_range(1.0, 2.0)))
 			
-	# --- РАССТАНОВКА УЛИЧНЫХ МЕЛОЧЕЙ ---
+	# РАССТАНОВКА УЛИЧНЫХ МЕЛОЧЕЙ
 	for i in range(300):
 		var rx = randf_range(-1000, 1000)
 		var rz = randf_range(-1000, 1000)

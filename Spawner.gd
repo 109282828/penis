@@ -5,22 +5,17 @@ var car_names = ["car1", "car2", "car3", "car4"]
 var mall_model = null
 
 func _ready():
-	# Загружаем модели машин
 	for name in car_names:
 		if ResourceLoader.exists("res://models/" + name + ".glb"):
 			car_models.append(load("res://models/" + name + ".glb"))
 	
-	# Если кастомных машин нет, берем стандартную car.glb
-	if car_models.is_empty():
-		if ResourceLoader.exists("res://models/car.glb"):
-			car_models.append(load("res://models/car.glb"))
-			
-	# Загружаем модель ТЦ
+	if car_models.is_empty() and ResourceLoader.exists("res://models/car.glb"):
+		car_models.append(load("res://models/car.glb"))
+		
 	if ResourceLoader.exists("res://models/mall.glb"):
 		mall_model = load("res://models/mall.glb")
 
 func spawn_parking_lot(center_pos: Vector3):
-	# Создаем разметку парковки (серые кубы на асфальте)
 	for i in range(5):
 		for j in range(2):
 			var spot = MeshInstance3D.new()
@@ -33,22 +28,16 @@ func spawn_parking_lot(center_pos: Vector3):
 			spot.position = center_pos + Vector3(i * 4, 0.05, j * 7)
 			add_child(spot)
 			
-			# С шансом 70% спавним машину на месте
 			if randf() < 0.7 and not car_models.is_empty():
 				spawn_random_car(spot.position + Vector3(0, 0, 3))
 
 func spawn_random_car(pos: Vector3):
 	if car_models.is_empty(): return
-	
-	# Берем случайную модель из списка
 	var car_scene = car_models.pick_random().instantiate()
 	car_scene.position = pos
 	car_scene.rotation.y = randf_range(0, PI * 2)
-	
-	# Привязываем скрипт физики машины (чтобы можно было угнать)
 	car_scene.set_script(load("res://CarSystem.gd"))
 	
-	# Если у модели нет коллизии, добавляем её
 	if not car_scene.get_node_or_null("CollisionShape3D"):
 		var col = CollisionShape3D.new()
 		var shape = BoxShape3D.new()
@@ -61,24 +50,18 @@ func spawn_random_car(pos: Vector3):
 
 func spawn_mall(pos: Vector3):
 	if mall_model:
-		# Если модель ТЦ загружена - ставим её
 		var mall_scene = mall_model.instantiate()
 		mall_scene.position = pos
-		
-		# Добавляем коллизию (коробку вокруг ТЦ), чтобы игрок не проходил сквозь стены
 		var body = StaticBody3D.new()
 		var col = CollisionShape3D.new()
 		var shape = BoxShape3D.new()
-		shape.size = Vector3(60, 30, 60) # Размер коллизии (подгоняй под свою модель)
+		shape.size = Vector3(60, 30, 60)
 		col.shape = shape
 		body.add_child(col)
-		body.position = pos + Vector3(0, 15, 0) # Поднимаем коллизию (чтобы она была от земли)
+		body.position = pos + Vector3(0, 15, 0)
 		add_child(body)
-		
 		add_child(mall_scene)
-		print("ТЦ (3D модель) построен!")
 	else:
-		# Если модели нет - строим серый куб-заглушку
 		var mall = MeshInstance3D.new()
 		var box = BoxMesh.new()
 		box.size = Vector3(60, 30, 60)
@@ -88,4 +71,27 @@ func spawn_mall(pos: Vector3):
 		mall.material_override = mat
 		mall.position = pos + Vector3(0, 15, 0)
 		add_child(mall)
-		print("ТЦ (куб-заглушка) построен!")
+
+func spawn_car_shop(pos: Vector3):
+	# Создаем автосалон (просто синий куб с именем CarShop)
+	var shop = StaticBody3D.new()
+	shop.name = "CarShop"
+	shop.position = pos
+	
+	var mesh = MeshInstance3D.new()
+	var box = BoxMesh.new()
+	box.size = Vector3(15, 8, 15)
+	mesh.mesh = box
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.1, 0.3, 0.8) # Синий
+	mesh.material_override = mat
+	shop.add_child(mesh)
+	
+	var col = CollisionShape3D.new()
+	var shape = BoxShape3D.new()
+	shape.size = Vector3(15, 8, 15)
+	col.shape = shape
+	shop.add_child(col)
+	
+	add_child(shop)
+	print("Автосалон построен!")

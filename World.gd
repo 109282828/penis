@@ -22,7 +22,6 @@ func _ready():
 	
 	setup_environment()
 	
-	# Камера для меню (сверху над городом)
 	menu_camera = Camera3D.new()
 	menu_camera.position = Vector3(0, 100, 100)
 	add_child(menu_camera)
@@ -44,7 +43,6 @@ func start_game(is_multiplayer: bool = false):
 	if is_loading: return
 	is_loading = true
 	
-	# Скрываем меню и показываем загрузку
 	if main_menu:
 		main_menu.queue_free()
 		
@@ -52,16 +50,10 @@ func start_game(is_multiplayer: bool = false):
 	loading_screen.set_script(load("res://LoadingScreen.gd"))
 	add_child(loading_screen)
 	
-	# Ждем кадр, чтобы отрисовался экран загрузки
 	await get_tree().process_frame
-	
-	# Загружаем модели
 	load_models()
-	
-	# Генерируем город по частям (чтобы не было фризов)
 	await generate_city_optimized()
 	
-	# Включаем игрока
 	loading_screen.queue_free()
 	$Player.show()
 	$Player.set_physics_process(true)
@@ -103,17 +95,18 @@ func generate_city_optimized():
 	floor_mesh.material_override = mat
 	add_child(floor_mesh)
 	
-	await get_tree().process_frame # Ждем кадр
+	await get_tree().process_frame
 	
 	# 2. Уникальные здания
 	spawn_model("house", Vector3(0, 0, 50), Vector3(2, 2, 2))
 	spawn_model("school", Vector3(100, 0, 100), Vector3(2, 2, 2))
 	spawn_model("shop", Vector3(-50, 0, 50), Vector3(1.5, 1.5, 1.5))
 	spawn_model("business", Vector3(-100, 0, -100), Vector3(2, 3, 2))
+	spawn_model("pawnshop", Vector3(-50, 0, -50), Vector3(1.5, 1.5, 1.5))
 	
 	await get_tree().process_frame
 	
-	# 3. Обычные дома (по 10 штук за кадр)
+	# 3. Обычные дома
 	var count = 0
 	for x in range(-500, 500, 80):
 		for z in range(-500, 500, 80):
@@ -121,9 +114,9 @@ func generate_city_optimized():
 			spawn_model("house", Vector3(x, 0, z), Vector3(randf_range(1.0, 2.0), randf_range(1.0, 2.0), randf_range(1.0, 2.0)))
 			count += 1
 			if count % 10 == 0:
-				await get_tree().process_frame # Пауза, чтобы не лагало
+				await get_tree().process_frame
 	
-	# 4. Уличные мелочи
+	# 4. Мелочи
 	for i in range(50):
 		var rx = randf_range(-500, 500)
 		var rz = randf_range(-500, 500)
@@ -131,6 +124,22 @@ func generate_city_optimized():
 		spawn_model(rand_item, Vector3(rx, 0, rz), Vector3(1, 1, 1))
 		if i % 10 == 0:
 			await get_tree().process_frame
+
+	# 5. СПАВН СПЕЦИАЛЬНЫХ ЗДАНИЙ (Спавнер)
+	var spawner = Node3D.new()
+	spawner.set_script(load("res://Spawner.gd"))
+	add_child(spawner)
+	
+	spawner.spawn_mall(Vector3(200, 0, -200))
+	spawner.spawn_car_shop(Vector3(150, 0, 0))
+	spawner.spawn_hospital(Vector3(-200, 0, 200))
+	spawner.spawn_police_station(Vector3(200, 0, 200))
+	spawner.spawn_gun_shop(Vector3(-150, 0, 0))
+	spawner.spawn_gym(Vector3(0, 0, 250))
+	
+	# 6. Парковки
+	spawner.spawn_parking_lot(Vector3(-250, 0, -200))
+	spawner.spawn_parking_lot(Vector3(300, 0, 100))
 
 func spawn_model(model_name: String, pos: Vector3, scale_vec: Vector3):
 	if not models.has(model_name): return
@@ -189,7 +198,6 @@ func show_main_menu():
 	title.add_theme_color_override("font_color", Color(0.8, 0.3, 1.0))
 	panel.add_child(title)
 	
-	# Одиночная
 	var btn_play = Button.new()
 	btn_play.text = "ОДИНОЧНАЯ ИГРА"
 	btn_play.position = Vector2(150, 150)
@@ -198,7 +206,6 @@ func show_main_menu():
 	btn_play.pressed.connect(func(): start_game(false))
 	panel.add_child(btn_play)
 	
-	# Создать комнату
 	var btn_host = Button.new()
 	btn_host.text = "СОЗДАТЬ КОМНАТУ"
 	btn_host.position = Vector2(150, 220)
@@ -207,7 +214,6 @@ func show_main_menu():
 	btn_host.pressed.connect(func(): start_game(true))
 	panel.add_child(btn_host)
 	
-	# Подключиться
 	var btn_join = Button.new()
 	btn_join.text = "ПОДКЛЮЧИТЬСЯ"
 	btn_join.position = Vector2(150, 290)
@@ -216,7 +222,6 @@ func show_main_menu():
 	btn_join.pressed.connect(func(): start_game(true))
 	panel.add_child(btn_join)
 	
-	# Выход
 	var btn_exit = Button.new()
 	btn_exit.text = "ВЫХОД"
 	btn_exit.position = Vector2(150, 380)
@@ -226,7 +231,6 @@ func show_main_menu():
 	panel.add_child(btn_exit)
 
 func _process(delta):
-	# Красиво летаем над городом в меню
 	if main_menu:
 		var time = Time.get_ticks_msec() / 1000.0
 		menu_camera.position = Vector3(sin(time * 0.2) * 300, 150, cos(time * 0.2) * 300)

@@ -11,7 +11,11 @@ var food = 0
 var money = 500
 var wanted = 0
 var in_jail = false
-var grade = 5 # Оценки в школе
+var grade = 5
+
+var in_car = false
+var current_car = null
+var has_business = false
 
 func _ready():
 	camera = $Camera3D
@@ -24,35 +28,39 @@ func _input(event):
 		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
 
 func _physics_process(delta):
-	if not is_on_floor():
-		velocity.y -= 9.8 * delta
+	if not in_car:
+		if not is_on_floor():
+			velocity.y -= 9.8 * delta
 
-	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
-		velocity.y = JUMP_VELOCITY
+		if Input.is_action_just_pressed("ui_accept") and is_on_floor():
+			velocity.y = JUMP_VELOCITY
 
-	var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
-	var direction = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	if direction:
-		velocity.x = direction.x * SPEED
-		velocity.z = direction.z * SPEED
-	else:
-		velocity.x = move_toward(velocity.x, 0, SPEED)
-		velocity.z = move_toward(velocity.z, 0, SPEED)
+		var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+		var direction = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+		if direction:
+			velocity.x = direction.x * SPEED
+			velocity.z = direction.z * SPEED
+		else:
+			velocity.x = move_toward(velocity.x, 0, SPEED)
+			velocity.z = move_toward(velocity.z, 0, SPEED)
 
-	move_and_slide()
-	
-	hunger -= 0.5 * delta
-	if hunger <= 0:
-		hunger = 0
-		health -= 1.0 * delta
-	
-	if health < 100 and hunger > 20:
-		health += 0.1 * delta
-		if health > 100: health = 100
+		move_and_slide()
+		
+		hunger -= 0.5 * delta
+		if hunger <= 0:
+			hunger = 0
+			health -= 1.0 * delta
+		
+		if health < 100 and hunger > 20:
+			health += 0.1 * delta
+			if health > 100: health = 100
 
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
-		interact()
+		if in_car:
+			exit_car()
+		else:
+			interact()
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F:
 		eat_food()
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
@@ -74,11 +82,45 @@ func interact():
 			if wanted > 0:
 				go_to_jail()
 		elif target.name == "Car":
-			steal_car()
+			enter_car(target)
 		elif target.name == "Shop":
 			buy_food()
 		elif target.name == "School":
 			go_to_school()
+		elif target.name == "Business":
+			open_business()
+
+func enter_car(car):
+	in_car = true
+	current_car = car
+	car.is_occupied = true
+	wanted = 3 # Угон
+	print("Ты угнал машину! Полиция в пути.")
+	
+	# Пересаживаем камеру в машину
+	camera.reparent(car)
+	camera.position = Vector3(0, 1.5, 0)
+	
+	await get_tree().create_timer(5.0).timeout
+	if wanted > 0:
+		go_to_jail()
+
+func exit_car():
+	in_car = false
+	if current_car:
+		current_car.is_occupied = false
+		camera.reparent(self)
+		camera.position = Vector3(0, 0.5, 0)
+		global_position = current_car.global_position + Vector3(2, 0, 0)
+		current_car = null
+
+func open_business():
+	if money >= 5000:
+		money -= 5000
+		has_business = true
+		print("Ты открыл бизнес! Теперь ты будешь получать пассивный доход.")
+	else:
+		print("Не хватает денег на бизнес!")
 
 func go_to_school():
 	if hunger < 20 or health < 20:
@@ -96,23 +138,17 @@ func call_police():
 	wanted = 0
 	print("Розыск сброшен.")
 
-func steal_car():
-	wanted = 3
-	print("Ты угнал машину! Полиция в пути.")
-	await get_tree().create_timer(5.0).timeout
-	if wanted > 0:
-		go_to_jail()
-
 func go_to_jail():
 	in_jail = true
-	print("ТЫ В ТЮРЬМЕ. Штраф 1000Р или взятка 500Р")
-	# Выбор: взятка или штраф
+	print("ТЫ В ТЮРЬМЕ. Штраф 1000Р")
 	money -= 1000
 	if money < 0: money = 0
 	health = 100
 	hunger = 100
 	wanted = 0
 	in_jail = false
+	if in_car:
+		exit_car()
 	print("Вышел из тюрьмы. Остаток денег: ", money)
 
 func buy_food():

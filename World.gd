@@ -39,15 +39,12 @@ func _process(delta):
 		else:
 			ui_label_apt.text = "Квартира: Нет"
 			
-		if player.has_weapon:
-			ui_label_weapon.text = "Оружие: Бита (Ограбление доступно)"
+		if player.has_gun:
+			ui_label_weapon.text = "Оружие: Пистолет"
+		elif player.has_weapon:
+			ui_label_weapon.text = "Оружие: Бита"
 		else:
 			ui_label_weapon.text = "Оружие: Нет"
-		
-		# Реакция NPC на оружие (паника)
-		for child in get_children():
-			if child.name.begins_with("Citizen"):
-				child.is_panic = player.has_weapon
 		
 		if player.wanted > 0:
 			ui_label_wanted.text = "РОЗЫСК: " + str(player.wanted)
@@ -67,7 +64,6 @@ func spawn_police():
 		police_instance.global_position = $Player.global_position + Vector3(15, 0, 15)
 		add_child(police_instance)
 		police_spawned = true
-		print("Полиция выехала на поиски!")
 
 func despawn_police():
 	if police_instance:

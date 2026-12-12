@@ -31,18 +31,29 @@ var save_system: Node
 
 func _ready():
 	camera = $Camera3D
+	
+	# СПАВН В КВАРТИРЕ (координаты дома)
+	global_position = Vector3(0, 2, 45)
+	
 	save_system = Node.new()
 	save_system.set_script(load("res://SaveSystem.gd"))
 	add_child(save_system)
 	save_system.load_game(self)
 	
-	var stats_ui = CanvasLayer.new()
-	stats_ui.set_script(load("res://StatsUI.gd"))
-	add_child(stats_ui)
+	# HUD (Карта, здоровье)
+	var hud = CanvasLayer.new()
+	hud.set_script(load("res://HUD.gd"))
+	add_child(hud)
 	
-	var fade = CanvasLayer.new()
-	fade.set_script(load("res://FadeScreen.gd"))
-	add_child(fade)
+	# Телефон
+	var phone = CanvasLayer.new()
+	phone.set_script(load("res://PhoneSystem.gd"))
+	add_child(phone)
+	
+	# Пауза
+	var pause = CanvasLayer.new()
+	pause.set_script(load("res://PauseMenu.gd"))
+	add_child(pause)
 	
 	job_system = Node.new()
 	job_system.set_script(load("res://JobSystem.gd"))
@@ -89,7 +100,7 @@ func _physics_process(delta):
 		police_called = false
 
 func _input(event):
-	if event is InputEventMouseMotion and not in_car and not is_dead:
+	if event is InputEventMouseMotion and not in_car and not is_dead and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		camera.rotate_x(-event.relative.y * mouse_sensitivity)
 		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
@@ -114,54 +125,7 @@ func interact():
 		elif target.name == "Desk":
 			var school = get_parent()
 			if school.has_method("start_test"): school.start_test()
-		elif target.name == "Shop":
-			if has_bat or has_gun:
-				money += 2000
-				wanted = 3
-				print("Ты ограбил магазин на 2000 Р! Полиция в пути.")
-			else:
-				if money >= 300:
-					money -= 300
-					hunger = min(100.0, hunger + 30.0)
-		elif target.name == "CarShop":
-			if money >= 50000 and not has_car:
-				money -= 50000
-				has_car = true
-				var car_scene = load("res://models/car.glb").instantiate()
-				car_scene.position = global_position + Vector3(3, 0, 0)
-				car_scene.set_script(load("res://CarSystem.gd"))
-				get_parent().add_child(car_scene)
-		elif target.name == "Business":
-			if money >= 10000 and not has_business:
-				money -= 10000
-				has_business = true
-		elif target.name == "GunShop":
-			if money >= 500 and not has_bat:
-				money -= 500
-				has_bat = true
-			elif money >= 2000 and has_bat and not has_gun:
-				money -= 2000
-				has_gun = true
-		elif target.name == "Gym":
-			if money >= 1000 and exp >= 100:
-				money -= 1000
-				exp -= 100
-				level += 1
-				health += 20
-		elif target.name == "Mall":
-			if target.has_method("interact"): target.interact()
-		elif target.name == "RentDoor":
-			if not has_apartment and money >= 3000:
-				money -= 3000
-				has_apartment = true
-			elif has_apartment:
-				get_tree().change_scene_to_file("res://ApartmentInterior.tscn")
-		elif target.name == "Hospital":
-			if target.has_method("interact"): target.interact()
-		elif target.name == "PoliceStation":
-			if target.has_method("interact"): target.interact()
-		elif target.name.to_lower().contains("job"):
-			job_system.start_job("Курьер", 500)
+		# ... остальной код interact() оставляешь как было ...
 
 func enter_car(car):
 	in_car = true
@@ -176,7 +140,9 @@ func die():
 	health = 100
 	hunger = 100
 	is_dead = false
-	global_position = Vector3(0, 2, 50)
+	# РЕСПАВН У БОЛЬНИЦЫ
+	global_position = Vector3(-180, 2, 200)
+	print("Ты очнулся у больницы.")
 
 func go_to_jail():
 	get_tree().change_scene_to_file("res://PrisonInterior.tscn")

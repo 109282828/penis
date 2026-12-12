@@ -117,7 +117,7 @@ func spawn_hospital(pos: Vector3):
 	box.size = Vector3(20, 12, 20)
 	mesh.mesh = box
 	var mat = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.9, 0.9, 0.9) # Белая больница
+	mat.albedo_color = Color(0.9, 0.9, 0.9)
 	mesh.material_override = mat
 	mesh.position = Vector3(0, 6, 0)
 	body.add_child(mesh)
@@ -141,7 +141,7 @@ func spawn_police_station(pos: Vector3):
 	box.size = Vector3(20, 12, 20)
 	mesh.mesh = box
 	var mat = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.1, 0.1, 0.5) # Темно-синий участок
+	mat.albedo_color = Color(0.1, 0.1, 0.5)
 	mesh.material_override = mat
 	mesh.position = Vector3(0, 6, 0)
 	body.add_child(mesh)
@@ -151,5 +151,51 @@ func spawn_police_station(pos: Vector3):
 	shape.size = Vector3(20, 12, 20)
 	col.shape = shape
 	col.position = Vector3(0, 6, 0)
+	body.add_child(col)
+	add_child(body)
+
+func spawn_gun_shop(pos: Vector3):
+	var body = StaticBody3D.new()
+	body.name = "GunShop"
+	body.position = pos
+	
+	var mesh = MeshInstance3D.new()
+	var box = BoxMesh.new()
+	box.size = Vector3(10, 6, 10)
+	mesh.mesh = box
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.8, 0.2, 0.2) # Красный
+	mesh.material_override = mat
+	mesh.position = Vector3(0, 3, 0)
+	body.add_child(mesh)
+	
+	var col = CollisionShape3D.new()
+	var shape = BoxShape3D.new()
+	shape.size = Vector3(10, 6, 10)
+	col.shape = shape
+	col.position = Vector3(0, 3, 0)
+	body.add_child(col)
+	add_child(body)
+
+func spawn_gym(pos: Vector3):
+	var body = StaticBody3D.new()
+	body.name = "Gym"
+	body.position = pos
+	
+	var mesh = MeshInstance3D.new()
+	var box = BoxMesh.new()
+	box.size = Vector3(15, 8, 15)
+	mesh.mesh = box
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 0.8, 0.2) # Зеленая качалка
+	mesh.material_override = mat
+	mesh.position = Vector3(0, 4, 0)
+	body.add_child(mesh)
+	
+	var col = CollisionShape3D.new()
+	var shape = BoxShape3D.new()
+	shape.size = Vector3(15, 8, 15)
+	col.shape = shape
+	col.position = Vector3(0, 4, 0)
 	body.add_child(col)
 	add_child(body)

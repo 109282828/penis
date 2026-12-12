@@ -99,7 +99,12 @@ func interact():
 	if result:
 		var target = result.collider
 		if target.name.to_lower().contains("car") and not in_car:
-			enter_car(target)
+			# Если смотрим на заднюю часть машины (багажник)
+			if target.global_position.z < global_position.z - 1.0:
+				if target.has_method("interact_trunk"):
+					target.interact_trunk(self)
+			else:
+				enter_car(target)
 		elif target.name == "SchoolDoor":
 			get_tree().change_scene_to_file("res://SchoolInterior.tscn")
 		elif target.name == "Desk":
@@ -140,9 +145,7 @@ func interact():
 			if not has_apartment and money >= 3000:
 				money -= 3000
 				has_apartment = true
-				print("Ты снял квартиру!")
 			elif has_apartment:
-				# Если квартира уже есть - заходим внутрь
 				get_tree().change_scene_to_file("res://ApartmentInterior.tscn")
 		elif target.name == "Hospital":
 			if target.has_method("interact"): target.interact()

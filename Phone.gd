@@ -2,61 +2,9 @@ extends Node3D
 
 var is_open = false
 var player_ref = null
-var phone_mesh: MeshInstance3D
-var screen_ui: CanvasLayer
 
 func _ready():
-	player_ref = get_parent().get_node("Player")
-	
-	phone_mesh = MeshInstance3D.new()
-	var mesh = BoxMesh.new()
-	mesh.size = Vector3(0.1, 0.2, 0.02)
-	phone_mesh.mesh = mesh
-	var mat = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.1, 0.1, 0.1)
-	phone_mesh.material_override = mat
-	add_child(phone_mesh)
-	phone_mesh.position = Vector3(0.2, -0.2, -0.5)
-	phone_mesh.rotation_degrees = Vector3(0, 20, 0)
-	phone_mesh.visible = false
-	
-	screen_ui = CanvasLayer.new()
-	screen_ui.visible = false
-	add_child(screen_ui)
-	
-	var panel = Panel.new()
-	panel.size = Vector2(400, 600)
-	panel.position = Vector2(get_viewport().size.x / 2 - 200, get_viewport().size.y / 2 - 300)
-	panel.modulate = Color(0.1, 0.1, 0.15, 0.95)
-	screen_ui.add_child(panel)
-	
-	var title = Label.new()
-	title.text = "Смартфон"
-	title.position = Vector2(150, 20)
-	title.add_theme_font_size_override("font_size", 32)
-	title.add_theme_color_override("font_color", Color(0.8, 0.4, 1.0))
-	panel.add_child(title)
-	
-	var btn_jobs = Button.new()
-	btn_jobs.text = "Работа"
-	btn_jobs.position = Vector2(50, 100)
-	btn_jobs.size = Vector2(300, 60)
-	btn_jobs.pressed.connect(_on_jobs_pressed)
-	panel.add_child(btn_jobs)
-	
-	var btn_shop = Button.new()
-	btn_shop.text = "Купить еду (100 Р)"
-	btn_shop.position = Vector2(50, 180)
-	btn_shop.size = Vector2(300, 60)
-	btn_shop.pressed.connect(_on_shop_pressed)
-	panel.add_child(btn_shop)
-	
-	var btn_close = Button.new()
-	btn_close.text = "Закрыть"
-	btn_close.position = Vector2(50, 500)
-	btn_close.size = Vector2(300, 50)
-	btn_close.pressed.connect(_on_close_pressed)
-	panel.add_child(btn_close)
+	player_ref = get_parent()
 
 func _input(event):
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
@@ -64,57 +12,48 @@ func _input(event):
 
 func toggle_phone():
 	is_open = !is_open
-	phone_mesh.visible = is_open
-	screen_ui.visible = is_open
 	if is_open:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		show_phone_menu()
 	else:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+		if has_node("PhoneUI"):
+			get_node("PhoneUI").queue_free()
 
-func _on_close_pressed():
-	toggle_phone()
-
-func _on_jobs_pressed():
-	var job_list = CanvasLayer.new()
-	job_list.name = "JobList"
-	add_child(job_list)
+func show_phone_menu():
+	var ui = CanvasLayer.new()
+	ui.name = "PhoneUI"
+	add_child(ui)
 	
 	var panel = Panel.new()
-	panel.size = Vector2(400, 400)
-	panel.position = Vector2(get_viewport().size.x / 2 - 200, get_viewport().size.y / 2 - 200)
-	job_list.add_child(panel)
+	panel.size = Vector2(400, 600)
+	panel.position = Vector2(get_viewport().size.x / 2 - 200, get_viewport().size.y / 2 - 300)
+	ui.add_child(panel)
 	
-	var btn_courier = Button.new()
-	btn_courier.text = "Курьер (500 Р/час)"
-	btn_courier.position = Vector2(50, 50)
-	btn_courier.size = Vector2(300, 60)
-	btn_courier.pressed.connect(func(): _accept_job("Курьер", 500))
-	panel.add_child(btn_courier)
+	var title = Label.new()
+	title.text = "Смартфон"
+	title.position = Vector2(150, 20)
+	title.add_theme_font_size_override("font_size", 32)
+	panel.add_child(title)
 	
-	var btn_dev = Button.new()
-	btn_dev.text = "Программист (1000 Р/час)"
-	btn_dev.position = Vector2(50, 130)
-	btn_dev.size = Vector2(300, 60)
-	btn_dev.pressed.connect(func(): _accept_job("Программист", 1000))
-	panel.add_child(btn_dev)
+	# Кнопка курьер
+	var btn1 = Button.new()
+	btn1.text = "Курьер (500 Р/ч)"
+	btn1.position = Vector2(50, 100)
+	btn1.size = Vector2(300, 60)
+	btn1.pressed.connect(func(): set_job("Курьер", 500))
+	panel.add_child(btn1)
 	
-	var btn_waiter = Button.new()
-	btn_waiter.text = "Официант (300 Р/час)"
-	btn_waiter.position = Vector2(50, 210)
-	btn_waiter.size = Vector2(300, 60)
-	btn_waiter.pressed.connect(func(): _accept_job("Официант", 300))
-	panel.add_child(btn_waiter)
+	# Кнопка программист
+	var btn2 = Button.new()
+	btn2.text = "Программист (1000 Р/ч)"
+	btn2.position = Vector2(50, 180)
+	btn2.size = Vector2(300, 60)
+	btn2.pressed.connect(func(): set_job("Программист", 1000))
+	panel.add_child(btn2)
 
-func _accept_job(job_name, salary):
+func set_job(job_name, salary):
+	player_ref.current_job = job_name
+	player_ref.job_salary = salary
 	print("Ты устроился на работу: ", job_name)
-	if player_ref:
-		player_ref.current_job = job_name
-		player_ref.job_salary = salary
-		player_ref.set_job_marker() # Включаем GPS
-	if has_node("JobList"):
-		get_node("JobList").queue_free()
 	toggle_phone()
-
-func _on_shop_pressed():
-	if player_ref:
-		player_ref.buy_food()

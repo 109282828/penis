@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_blood_particle"]
+albedo_color = Color(0.8, 0.0, 0.0, 1) # Ярко-красный
+billboard_mode = 1
+shading_mode = 0 # Unshaded (без света, чтобы было ярко)
+
+[sub_resource type="SphereMesh" id="SphereMesh_blood"]
+material = SubResource("mat_blood_particle")
+radius = 0.05
+height = 0.1
+
+[node name="BloodParticles" type="GPUParticles3D"]
+amount = 30
+lifetime = 1.5
+one_shot = true
+explosiveness = 1.0
+
+[node name="DrawPass1" type="GPUParticles3D" parent="."]
+mesh = SubResource("SphereMesh_blood")

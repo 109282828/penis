@@ -125,7 +125,7 @@ func generate_city_optimized():
 		if i % 10 == 0:
 			await get_tree().process_frame
 
-	# 5. СПАВН СПЕЦИАЛЬНЫХ ЗДАНИЙ (Спавнер)
+	# 5. СПАВН СПЕЦИАЛЬНЫХ ЗДАНИЙ
 	var spawner = Node3D.new()
 	spawner.set_script(load("res://Spawner.gd"))
 	add_child(spawner)
@@ -135,6 +135,9 @@ func generate_city_optimized():
 	spawner.spawn_hospital(Vector3(-200, 0, 200))
 	spawner.spawn_police_station(Vector3(200, 0, 200))
 	spawner.spawn_gun_shop(Vector3(-150, 0, 0))
+	
+	# БАР И КАЧАЛКА
+	spawner.spawn_bar(Vector3(-250, 0, 0))
 	spawner.spawn_gym(Vector3(0, 0, 250))
 	
 	# 6. Парковки

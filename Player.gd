@@ -16,6 +16,7 @@ var grade = 5
 var in_car = false
 var current_car = null
 var has_business = false
+var business_timer = 0.0
 
 func _ready():
 	camera = $Camera3D
@@ -54,6 +55,14 @@ func _physics_process(delta):
 		if health < 100 and hunger > 20:
 			health += 0.1 * delta
 			if health > 100: health = 100
+	
+	# Бизнес приносит пассивный доход
+	if has_business:
+		business_timer += delta
+		if business_timer >= 10.0: # Каждые 10 секунд
+			money += 100
+			business_timer = 0.0
+			print("Бизнес принес 100 рублей!")
 
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
@@ -65,6 +74,8 @@ func _unhandled_input(event):
 		eat_food()
 	if event is InputEventKey and event.pressed and event.keycode == KEY_T:
 		call_police()
+	if event is InputEventKey and event.pressed and event.keycode == KEY_B:
+		pay_bribe()
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -94,10 +105,9 @@ func enter_car(car):
 	in_car = true
 	current_car = car
 	car.is_occupied = true
-	wanted = 3 # Угон
+	wanted = 3
 	print("Ты угнал машину! Полиция в пути.")
 	
-	# Пересаживаем камеру в машину
 	camera.reparent(car)
 	camera.position = Vector3(0, 1.5, 0)
 	
@@ -138,17 +148,34 @@ func call_police():
 	wanted = 0
 	print("Розыск сброшен.")
 
+func pay_bribe():
+	if wanted > 0 and money >= 500:
+		money -= 500
+		wanted = 0
+		print("Ты дал взятку 500 рублей. Розыск сброшен.")
+	else:
+		print("Не хватает денег на взятку или тебя не ищут.")
+
 func go_to_jail():
 	in_jail = true
-	print("ТЫ В ТЮРЬМЕ. Штраф 1000Р")
+	print("ТЫ В ТЮРЬМЕ")
+	if money >= 500 and wanted > 0:
+		print("Нажми B, чтобы дать взятку (500Р) и выйти.")
+		# Ждем 5 секунд на реакцию
+		await get_tree().create_timer(5.0).timeout
+		if wanted == 0: # Если дал взятку, розыск сброшен
+			in_jail = false
+			return
+	
+	# Если взятку не дал
 	money -= 1000
 	if money < 0: money = 0
 	health = 100
 	hunger = 100
 	wanted = 0
-	in_jail = false
 	if in_car:
 		exit_car()
+	in_jail = false
 	print("Вышел из тюрьмы. Остаток денег: ", money)
 
 func buy_food():

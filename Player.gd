@@ -9,21 +9,14 @@ var health = 100.0
 var money = 1000
 var wanted = 0
 var grade = 5
-var in_apartment = false
-var loot_bag = []
+var in_house = false
 
 func _ready():
 	camera = $Camera3D
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	
-	# UI взлома
-	var lock_ui = CanvasLayer.new()
-	lock_ui.set_script(load("res://Lockpick.gd"))
-	lock_ui.name = "LockpickUI"
-	add_child(lock_ui)
 
 func _physics_process(delta):
-	if not in_jail and not in_apartment:
+	if not in_house:
 		if not is_on_floor():
 			velocity.y -= 9.8 * delta
 		if Input.is_action_just_pressed("ui_accept") and is_on_floor():
@@ -41,8 +34,6 @@ func _physics_process(delta):
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
-	if event is InputEventKey and event.pressed and event.keycode == KEY_B and in_apartment:
-		exit_apartment()
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -52,19 +43,25 @@ func interact():
 	
 	if result:
 		var target = result.collider
-		if target.name == "ApartmentDoor":
-			get_node("LockpickUI").start_pick()
-		elif target.name == "Loot" and in_apartment:
-			loot_bag.append(target.get_meta("item_name", "Хлам"))
-			print("Ты взял: ", target.get_meta("item_name", "Хлам"))
-			target.queue_free()
+		if target.name == "HomeDoor":
+			in_house = true
+			print("Ты зашел домой. Иди спать.")
+			global_position = Vector3(0, 100, 0) # Телепорт в дом
+		elif target.name == "Bed" and in_house:
+			sleep()
+		elif target.name == "Mom":
+			talk_to_mom()
 
-func enter_apartment():
-	in_apartment = true
-	print("Ты внутри квартиры.")
-	global_position = Vector3(0, 100, 0) # Телепорт в интерьер
+func sleep():
+	print("Ты поспал. Наступило утро.")
+	health = 100
+	in_house = false
+	global_position = Vector3(0, 2, 5) # Возврат на улицу
+	get_parent().game_time = 8.0 # Сброс на утро
 
-func exit_apartment():
-	in_apartment = false
-	print("Ты вышел из квартиры.")
-	global_position = Vector3(-50, 2, -50) # Возврат к двери
+func talk_to_mom():
+	if grade < 3:
+		print("Мама: Ты опять двоечник! Получай ремнем!")
+		health -= 20
+	else:
+		print("Мама: Молодец, сынок!")

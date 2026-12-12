@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://World.gd" id="1"]
 [ext_resource type="Script" path="res://Player.gd" id="2"]
@@ -8,10 +8,10 @@
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 [sub_resource type="StandardMaterial3D" id="mat_floor"]
 albedo_color = Color(0.3, 0.3, 0.35, 1)
-[sub_resource type="StandardMaterial3D" id="mat_pawnshop"]
-albedo_color = Color(0.2, 0.4, 0.8, 1) # Синий
-[sub_resource type="StandardMaterial3D" id="mat_gunshop"]
-albedo_color = Color(0.8, 0.2, 0.2, 1) # Красный
+[sub_resource type="StandardMaterial3D" id="mat_house"]
+albedo_color = Color(0.8, 0.6, 0.4, 1) # Кирпичный
+[sub_resource type="StandardMaterial3D" id="mat_business"]
+albedo_color = Color(0.1, 0.2, 0.6, 1) # Синий небоскреб
 [sub_resource type="StandardMaterial3D" id="mat_apartment"]
 albedo_color = Color(0.5, 0.1, 0.6, 1)
 
@@ -28,43 +28,36 @@ use_collision = true
 size = Vector3(2000, 1, 2000)
 material = SubResource("mat_floor")
 
+# ДОМ ИГРОКА
+[node name="House" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+use_collision = true
+size = Vector3(10, 4, 10)
+material = SubResource("mat_house")
+
+[node name="HomeDoor" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 5.2)
+use_collision = true
+size = Vector3(2, 3, 0.5)
+material = SubResource("mat_house")
+name = "HomeDoor"
+
+# БИЗНЕС-ЦЕНТР
+[node name="BusinessBuilding" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 10, 100)
+use_collision = true
+size = Vector3(30, 20, 30)
+material = SubResource("mat_business")
+name = "BusinessBuilding"
+
 [node name="ApartmentDoor" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 2, -50)
 use_collision = true
 size = Vector3(2, 4, 1)
 material = SubResource("mat_apartment")
 
-# ЛОМБАРД
-[node name="PawnShop" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 2, 50)
-use_collision = true
-size = Vector3(10, 4, 10)
-material = SubResource("mat_pawnshop")
-name = "PawnShopDoor"
-
-# ОРУЖЕЙНЫЙ МАГАЗИН
-[node name="GunShop" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 2, -50)
-use_collision = true
-size = Vector3(10, 4, 10)
-material = SubResource("mat_gunshop")
-name = "GunShopDoor"
-
-# ИНТЕРЬЕР КВАРТИРЫ (Высоко в небе)
-[node name="ApartmentFloor" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 99, 0)
-use_collision = true
-size = Vector3(20, 1, 20)
-
-[node name="Loot" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 101, -5)
-use_collision = true
-size = Vector3(1, 1, 1)
-metadata/item_name = "Телевизор"
-material = SubResource("mat_apartment") # Пока фиолетовый
-
 [node name="Player" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 8)
 script = ExtResource("2")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]

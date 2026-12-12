@@ -9,7 +9,7 @@ var camera: Camera3D
 var health = 100.0
 var hunger = 100.0
 var food = 0
-var money = 1000 # Стартовые деньги
+var money = 1000
 var wanted = 0
 var in_jail = false
 var grade = 5
@@ -33,7 +33,6 @@ func _input(event):
 
 func _physics_process(delta):
 	if not on_bike:
-		# Обычная ходьба
 		if not is_on_floor():
 			velocity.y -= 9.8 * delta
 		if Input.is_action_just_pressed("ui_accept") and is_on_floor():
@@ -48,7 +47,6 @@ func _physics_process(delta):
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
 	else:
-		# Езда на велике
 		if not is_on_floor():
 			velocity.y -= 9.8 * delta
 		var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
@@ -65,7 +63,7 @@ func _physics_process(delta):
 			current_bike.rotation.y = rotation.y
 
 func _unhandled_input(event):
-	if event.is_action_pressed("interact"): # Кнопка F
+	if event.is_action_pressed("interact"):
 		interact()
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
 		make_paper_plane()
@@ -103,7 +101,7 @@ func enter_school():
 	if not in_school_building:
 		in_school_building = true
 		print("Ты зашел в школу. Найди класс.")
-		# Телепорт внутрь (в реальности тут загрузка сцены)
+		# Телепорт внутрь
 		global_position = Vector3(150, 2, -90)
 	else:
 		in_school_building = false
@@ -113,30 +111,9 @@ func enter_school():
 func sit_at_desk():
 	if in_classroom and not is_seated:
 		is_seated = true
-		print("Ты сел за парту. Жди звонка.")
-
-func make_paper_plane():
-	if in_classroom and not is_seated:
-		print("Ты пустил бумажный самолетик!")
-		# Тут логика полета самолетика
-		wanted += 1
-		if wanted > 0:
-			print("Учитель заметил! Тебя наказали.")
-	else:
-		print("Ты не в классе.")
-
-func rob_apartment():
-	print("Ты пытаешься взломать дверь...")
-	# Логика взлома (мини-игра или таймер)
-	await get_tree().create_timer(3.0).timeout
-	print("Дверь открыта! Ты заходишь внутрь.")
-	# Внутри квартиры
-	money += 500
-	print("Ты украл вещи и продал их в ломбард. +500 Р")
-	wanted += 3
-	if wanted > 0:
-		print("Полиция в пути!")
-
-func sell_loot():
-	print("Ты сдал вещи в ломбард.")
-	# Логика продажи
+		# Проверка на звонок
+		var school = get_parent().get_node("SchoolSystem")
+		if school.bell_rung:
+			print("Ты успел сесть! Урок начинается.")
+		else:
+			print("Ты сел за парту. Жди звонка.")

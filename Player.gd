@@ -17,6 +17,7 @@ var current_slot = 0
 # РАБОТА
 var current_job = "Безработный"
 var is_working = false
+var work_location = Vector3.ZERO
 
 # ВЗЛОМ
 var in_apartment = false
@@ -64,7 +65,6 @@ func _physics_process(delta):
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
 	else:
-		# Езда на велике
 		var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 		var direction = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 		if direction:
@@ -77,16 +77,43 @@ func _physics_process(delta):
 		if current_bike:
 			current_bike.global_position = global_position + Vector3(0, -0.5, 0)
 
+func _input(event):
+	if event is InputEventMouseMotion:
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		camera.rotate_x(-event.relative.y * mouse_sensitivity)
+		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
+		
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if not in_jail and not in_apartment:
+			use_item()
+
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
 	if event is InputEventKey and event.pressed:
 		if event.keycode == KEY_B and in_apartment:
 			exit_apartment()
-		# Смена слотов
 		if event.keycode == KEY_1: current_slot = 0
 		elif event.keycode == KEY_2: current_slot = 1
 		elif event.keycode == KEY_3: current_slot = 2
+
+func use_item():
+	if current_slot == 0:
+		punch()
+	elif current_slot == 1:
+		print("Ты куришь...")
+	elif current_slot == 2 and has_weapon:
+		print("Ты ударил битой!")
+
+func punch():
+	var space_state = get_world_3d().direct_space_state
+	var query = PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * 2.0)
+	var result = space_state.intersect_ray(query)
+	if result:
+		var target = result.collider
+		if target.has_method("take_damage"):
+			target.take_damage(50)
+			print("Ты ударил NPC! Здоровье упало.")
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -119,9 +146,9 @@ func sell_loot():
 	if loot_bag.size() > 0:
 		var total_money = 0
 		for item in loot_bag:
-			total_money += 300 # За каждый предмет 300 рублей
+			total_money += 300
 		money += total_money
-		print("Ты продал лут на сумму: ", total_money, " Р. Ломбард опустел.")
+		print("Ты продал лут на сумму: ", total_money, " Р.")
 		loot_bag.clear()
 	else:
 		print("У тебя нет вещей для продажи.")
@@ -130,21 +157,17 @@ func buy_weapon():
 	if money >= 500 and not has_weapon:
 		money -= 500
 		has_weapon = true
-		print("Ты купил биту за 500 Р. Теперь можно грабить и бить людей.")
-	elif money >= 2000 and has_weapon and not has_gun:
-		money -= 2000
-		has_gun = true
-		print("Ты купил пистолет за 2000 Р.")
+		print("Ты купил биту за 500 Р.")
 	else:
-		print("Не хватает денег на оружие.")
+		print("Не хватает денег или оружие уже есть.")
 
 func enter_apartment():
 	is_hacking = false
 	in_apartment = true
-	print("Ты внутри квартиры. Собирай вещи (F) и выходи (B).")
-	global_position = Vector3(0, 100, 0) # Квартира высоко в небе
+	print("Ты внутри квартиры.")
+	global_position = Vector3(0, 100, 0) 
 
 func exit_apartment():
 	in_apartment = false
-	print("Ты вышел из квартиры. В рюкзаке: ", loot_bag)
-	global_position = Vector3(-50, 2, -50) # Возврат к двери
+	print("Ты вышел из квартиры.")
+	global_position = Vector3(-50, 2, -50) 

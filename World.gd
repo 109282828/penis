@@ -8,6 +8,7 @@ var main_menu: CanvasLayer
 var loading_screen: CanvasLayer
 
 var models = {}
+var city_generated = false
 
 func _ready():
 	ui_label_money = $UI/Panel/MoneyLabel
@@ -18,47 +19,16 @@ func _ready():
 	$Player.hide()
 	$Player.set_physics_process(false)
 	
-	# ВКЛЮЧАЕМ ЗАГРУЗОЧНЫЙ ЭКРАН
-	loading_screen = CanvasLayer.new()
-	loading_screen.set_script(load("res://LoadingScreen.gd"))
-	add_child(loading_screen)
-	
-	# ЖДЕМ 2 СЕКУНДЫ
-	await get_tree().create_timer(2.0).timeout
-	
+	# Настраиваем окружение
 	setup_environment()
-	load_models()
-	generate_city()
 	
-	# ГЕНЕРАЦИЯ 3D ТРАВЫ
-	if ResourceLoader.exists("res://models/grass.glb"):
-		var grass_scene = load("res://models/grass.glb")
-		var grass_gen = Node3D.new()
-		grass_gen.set_script(load("res://GrassGenerator.gd"))
-		add_child(grass_gen)
-		grass_gen.generate_grass(grass_scene, 2000, 3000)
-		
-	# СПАВН ПАРКОВОК И ТЦ
-	var spawner = Node3D.new()
-	spawner.set_script(load("res://Spawner.gd"))
-	add_child(spawner)
-	
-	# Спавним ТЦ в центре
-	spawner.spawn_mall(Vector3(200, 0, -200))
-	# Спавним 3 парковки в разных местах
-	spawner.spawn_parking_lot(Vector3(-200, 0, 200))
-	spawner.spawn_parking_lot(Vector3(300, 0, 100))
-	spawner.spawn_parking_lot(Vector3(-300, 0, -100))
-	
-	# УБИРАЕМ ЗАГРУЗОЧНЫЙ ЭКРАН
-	loading_screen.queue_free()
-	
-	# НАСТРАИВАЕМ КАМЕРУ ДЛЯ МЕНЮ
+	# Камера для меню
 	menu_camera = Camera3D.new()
-	menu_camera.position = Vector3(0, 300, 300)
+	menu_camera.position = Vector3(0, 50, 100)
 	add_child(menu_camera)
 	menu_camera.current = true
 	
+	# ПОКАЗЫВАЕМ МЕНЮ СРАЗУ ПРИ ЗАПУСКЕ
 	show_main_menu()
 
 func setup_environment():
@@ -73,6 +43,34 @@ func setup_environment():
 	world_env.environment = env
 	add_child(world_env)
 
+func start_game_loading():
+	# СКРЫВАЕМ МЕНЮ И ПОКАЗЫВАЕМ ЗАГРУЗКУ
+	if main_menu:
+		main_menu.queue_free()
+		
+	loading_screen = CanvasLayer.new()
+	loading_screen.set_script(load("res://LoadingScreen.gd"))
+	add_child(loading_screen)
+	
+	# ЖДЕМ ОДИН КАДР, ЧТОБЫ ЗАГРУЗКА ОТОБРАЗИЛАСЬ
+	await get_tree().process_frame
+	
+	# ЗАГРУЖАЕМ МОДЕЛИ (если еще не загружены)
+	load_models()
+	
+	# ГЕНЕРИРУЕМ ГОРОД ПО ЧАСТЯМ, ЧТОБЫ НЕ БЫЛО ЛАГОВ
+	generate_city_optimized()
+	
+	# УБИРАЕМ ЗАГРУЗКУ, ЗАПУСКАЕМ ИГРУ
+	loading_screen.queue_free()
+	$Player.show()
+	$Player.set_physics_process(true)
+	$UI.show()
+	$Player.get_node("Camera3D").current = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	$Player.global_position = Vector3(0, 2, 5) # Спавн на земле
+	print("Игра началась!")
+
 func load_models():
 	var model_names = [
 		"house", "school", "shop", "business", "pawnshop", "prison",
@@ -85,51 +83,57 @@ func load_models():
 		var path = "res://models/" + m_name + ".glb"
 		if ResourceLoader.exists(path):
 			models[m_name] = load(path)
-		else:
-			print("ВНИМАНИЕ: Файл не найден: ", path)
 
-func generate_city():
-	# ПОЛ (АСФАЛЬТ)
+func generate_city_optimized():
+	if city_generated: return
+	city_generated = true
+	
+	# 1. Асфальт
 	var floor_mesh = MeshInstance3D.new()
 	var plane = PlaneMesh.new()
 	plane.size = Vector2(4000, 4000)
 	floor_mesh.mesh = plane
 	var floor_mat = StandardMaterial3D.new()
-	if ResourceLoader.exists("res://textures/asphalt.jpg"):
-		floor_mat.albedo_texture = load("res://textures/asphalt.jpg")
-		floor_mat.uv1_scale = Vector3(100, 100, 1)
-	else:
-		floor_mat.albedo_color = Color(0.15, 0.15, 0.15)
+	floor_mat.albedo_color = Color(0.15, 0.15, 0.15)
 	floor_mesh.material_override = floor_mat
 	add_child(floor_mesh)
 	
-	# УНИКАЛЬНЫЕ ЗДАНИЯ
+	# Ждем кадр
+	await get_tree().process_frame
+	
+	# 2. Уникальные здания
 	spawn_model("house", Vector3(0, 0, 50), Vector3(2, 2, 2))
 	spawn_model("school", Vector3(100, 0, 100), Vector3(2, 2, 2))
 	spawn_model("shop", Vector3(-50, 0, 50), Vector3(1.5, 1.5, 1.5))
 	spawn_model("business", Vector3(-100, 0, -100), Vector3(2, 3, 2))
 	spawn_model("pawnshop", Vector3(-50, 0, -50), Vector3(1.5, 1.5, 1.5))
 	
-	# ГЕНЕРАЦИЯ ОБЫЧНЫХ ДОМОВ
-	for x in range(-1000, 1000, 80):
-		for z in range(-1000, 1000, 80):
+	# 3. Обычные дома (уменьшил количество для теста, чтобы не лагало)
+	for x in range(-500, 500, 80):
+		for z in range(-500, 500, 80):
 			if abs(x) < 150 and abs(z) < 150: continue
-			var random_model = "house"
-			spawn_model(random_model, Vector3(x, 0, z), Vector3(randf_range(1.0, 2.0), randf_range(1.0, 2.0), randf_range(1.0, 2.0)))
-			
-	# РАССТАНОВКА УЛИЧНЫХ МЕЛОЧЕЙ
-	for i in range(300):
-		var rx = randf_range(-1000, 1000)
-		var rz = randf_range(-1000, 1000)
+			spawn_model("house", Vector3(x, 0, z), Vector3(randf_range(1.0, 2.0), randf_range(1.0, 2.0), randf_range(1.0, 2.0)))
+	
+	# Ждем кадр
+	await get_tree().process_frame
+	
+	# 4. Уличные мелочи
+	for i in range(100):
+		var rx = randf_range(-500, 500)
+		var rz = randf_range(-500, 500)
 		var rand_item = ["tree", "bush", "lamp", "bench", "trash", "mailbox", "hydrant"].pick_random()
 		spawn_model(rand_item, Vector3(rx, 0, rz), Vector3(1, 1, 1))
 
+	# 5. Трава
+	if ResourceLoader.exists("res://models/grass.glb"):
+		var grass_scene = load("res://models/grass.glb")
+		var grass_gen = Node3D.new()
+		grass_gen.set_script(load("res://GrassGenerator.gd"))
+		add_child(grass_gen)
+		grass_gen.generate_grass(grass_scene, 1000, 1000) # 1000 кустов
+
 func spawn_model(model_name: String, pos: Vector3, scale_vec: Vector3):
 	if not models.has(model_name):
-		var box = MeshInstance3D.new()
-		box.mesh = BoxMesh.new()
-		box.position = pos + Vector3(0, 2, 0)
-		add_child(box)
 		return
 		
 	var body = StaticBody3D.new()
@@ -197,7 +201,8 @@ func show_main_menu():
 	btn_play.position = Vector2(150, 200)
 	btn_play.size = Vector2(300, 60)
 	btn_play.add_theme_font_size_override("font_size", 24)
-	btn_play.pressed.connect(func(): start_game())
+	# ЗАПУСКАЕМ ЗАГРУЗКУ ПО КНОПКЕ
+	btn_play.pressed.connect(func(): start_game_loading())
 	panel.add_child(btn_play)
 	
 	var btn_exit = Button.new()
@@ -208,21 +213,14 @@ func show_main_menu():
 	btn_exit.pressed.connect(func(): get_tree().quit())
 	panel.add_child(btn_exit)
 
-func start_game():
-	if main_menu:
-		main_menu.queue_free()
-	$Player.show()
-	$Player.set_physics_process(true)
-	$UI.show()
-	$Player.get_node("Camera3D").current = true
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-
 func _process(delta):
+	# Камера крутится в меню
 	if main_menu:
 		var time = Time.get_ticks_msec() / 1000.0
-		menu_camera.position = Vector3(sin(time * 0.1) * 300, 200, cos(time * 0.1) * 300)
+		menu_camera.position = Vector3(sin(time * 0.1) * 100, 50, cos(time * 0.1) * 100)
 		menu_camera.look_at(Vector3(0, 0, 0))
 	
+	# Обновляем интерфейс, когда играем
 	var player = get_tree().get_first_node_in_group("Player")
 	if player and not main_menu:
 		ui_label_money.text = "Деньги: " + str(player.money) + " Р"

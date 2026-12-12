@@ -10,53 +10,54 @@ func _ready():
 	ui_label_health = $UI/HealthLabel
 	ui_label_wanted = $UI/WantedLabel
 	
-	# СКРЫВАЕМ ИНТЕРФЕЙС
 	$UI.hide()
 	$Player.hide()
 	$Player.set_physics_process(false)
 	
-	# ГЕНЕРИРУЕМ ГОРОД
 	generate_city()
 	
-	# КАМЕРА ДЛЯ МЕНЮ (Летает сверху)
+	# Камера для меню (смотрит на город сверху)
 	menu_camera = Camera3D.new()
-	menu_camera.position = Vector3(0, 80, 80)
+	menu_camera.position = Vector3(0, 150, 150)
 	add_child(menu_camera)
 	menu_camera.current = true
 	
 	show_main_menu()
 
 func generate_city():
-	# 1. Асфальт (пол)
+	# Асфальт
 	var floor_mesh = MeshInstance3D.new()
 	var plane = PlaneMesh.new()
 	plane.size = Vector2(2000, 2000)
 	floor_mesh.mesh = plane
 	var floor_mat = StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(0.2, 0.2, 0.2) # Темный асфальт
+	floor_mat.albedo_color = Color(0.15, 0.15, 0.15) # Темный асфальт
 	floor_mesh.material_override = floor_mat
 	add_child(floor_mesh)
 	
-	# 2. Генерируем дома (кварталы)
-	for x in range(-400, 400, 40):
-		for z in range(-400, 400, 40):
-			# Пропускаем центр (там будет спавн игрока)
-			if abs(x) < 40 and abs(z) < 40: continue
+	# Дома
+	for x in range(-500, 500, 50):
+		for z in range(-500, 500, 50):
+			if abs(x) < 50 and abs(z) < 50: continue # Место для спавна
 			
 			var building = MeshInstance3D.new()
 			var box = BoxMesh.new()
-			var height = randf_range(10, 60) # Разная высота
-			box.size = Vector3(randf_range(15, 25), height, randf_range(15, 25))
+			var height = randf_range(20, 80)
+			box.size = Vector3(randf_range(20, 30), height, randf_range(20, 30))
 			building.mesh = box
 			
-			# Разные цвета зданий
 			var mat = StandardMaterial3D.new()
-			mat.albedo_color = Color(randf_range(0.3, 0.7), randf_range(0.3, 0.7), randf_range(0.3, 0.7))
+			mat.albedo_color = Color(randf_range(0.2, 0.6), randf_range(0.2, 0.6), randf_range(0.2, 0.8))
+			# Добавляем свечение (emission) для неона
+			mat.emission_enabled = true
+			mat.emission = Color(randf_range(0.0, 0.5), randf_range(0.0, 0.5), 1.0)
+			mat.emission_energy_multiplier = 0.5
 			building.material_override = mat
+			
 			building.position = Vector3(x, height / 2, z)
 			add_child(building)
 			
-			# Коллизия для дома (чтобы нельзя было пройти сквозь)
+			# Коллизия
 			var body = StaticBody3D.new()
 			var col = CollisionShape3D.new()
 			var shape = BoxShape3D.new()
@@ -65,13 +66,13 @@ func generate_city():
 			body.add_child(col)
 			building.add_child(body)
 
-	# 3. Фонари (свет)
-	for i in range(50):
+	# Фонари
+	for i in range(100):
 		var light = OmniLight3D.new()
-		light.position = Vector3(randf_range(-400, 400), 10, randf_range(-400, 400))
-		light.light_color = Color(1, 0.8, 0.6) # Желтоватый свет
-		light.light_energy = 5.0
-		light.omni_range = 30.0
+		light.position = Vector3(randf_range(-500, 500), 20, randf_range(-500, 500))
+		light.light_color = Color(randf_range(0.5, 1.0), 0.2, 1.0) # Фиолетовый неон
+		light.light_energy = 10.0
+		light.omni_range = 50.0
 		add_child(light)
 
 func show_main_menu():
@@ -79,43 +80,67 @@ func show_main_menu():
 	menu.name = "MainMenu"
 	add_child(menu)
 	
-	# Меню на четверть экрана (в левом нижнем углу)
+	# Затемнение всего экрана
+	var bg = ColorRect.new()
+	bg.color = Color(0, 0, 0, 0.4) # Чуть темнее, чтобы город было видно
+	bg.size = get_viewport().size
+	menu.add_child(bg)
+	
+	# Панель по центру экрана (600x400)
 	var panel = Panel.new()
-	panel.size = Vector2(400, 300)
-	panel.position = Vector2(50, get_viewport().size.y - 350)
-	# Стилизуем панель (фиолетовая рамка)
+	panel.size = Vector2(600, 400)
+	panel.position = Vector2(get_viewport().size.x / 2 - 300, get_viewport().size.y / 2 - 200)
+	
+	# Неоновая фиолетовая рамка
 	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.05, 0.15, 0.9)
-	style.border_width_left = 2
-	style.border_width_right = 2
-	style.border_width_top = 2
-	style.border_width_bottom = 2
-	style.border_color = Color(0.8, 0.3, 1.0)
+	style.bg_color = Color(0.05, 0.02, 0.1, 0.95) # Темно-фиолетовый
+	style.border_width_left = 4
+	style.border_width_right = 4
+	style.border_width_top = 4
+	style.border_width_bottom = 4
+	style.border_color = Color(0.8, 0.3, 1.0) # Яркий неон
+	style.corner_radius_top_left = 15
+	style.corner_radius_top_right = 15
+	style.corner_radius_bottom_left = 15
+	style.corner_radius_bottom_right = 15
 	panel.add_theme_stylebox_override("panel", style)
 	menu.add_child(panel)
 	
-	# Заголовок
+	# Заголовок по центру панели
 	var title = Label.new()
 	title.text = "NEROX LIFE"
-	title.position = Vector2(50, 20)
-	title.add_theme_font_size_override("font_size", 48)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.position = Vector2(0, 50)
+	title.size = Vector2(600, 100)
+	title.add_theme_font_size_override("font_size", 72)
 	title.add_theme_color_override("font_color", Color(0.8, 0.3, 1.0))
 	panel.add_child(title)
 	
-	# Кнопки
+	var subtitle = Label.new()
+	subtitle.text = "СИМУЛЯТОР ЖИЗНИ"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.position = Vector2(0, 140)
+	subtitle.size = Vector2(600, 50)
+	subtitle.add_theme_font_size_override("font_size", 24)
+	subtitle.add_theme_color_override("font_color", Color(1, 1, 1))
+	panel.add_child(subtitle)
+	
+	# Кнопки по центру
 	var btn_play = Button.new()
-	btn_play.text = "НАЧАТЬ ИГРУ"
-	btn_play.position = Vector2(50, 100)
+	btn_play.text = "ОДИНОЧНАЯ ИГРА"
+	btn_play.position = Vector2(150, 220)
 	btn_play.size = Vector2(300, 60)
+	btn_play.add_theme_font_size_override("font_size", 24)
 	btn_play.pressed.connect(func(): start_game())
 	panel.add_child(btn_play)
 	
-	var btn_exit = Button.new()
-	btn_exit.text = "ВЫХОД"
-	btn_exit.position = Vector2(50, 180)
-	btn_exit.size = Vector2(300, 60)
-	btn_exit.pressed.connect(func(): get_tree().quit())
-	panel.add_child(btn_exit)
+	var btn_multi = Button.new()
+	btn_multi.text = "МУЛЬТИПЛЕЕР (Скоро)"
+	btn_multi.position = Vector2(150, 300)
+	btn_multi.size = Vector2(300, 60)
+	btn_multi.add_theme_font_size_override("font_size", 24)
+	btn_multi.disabled = true # Пока выключено
+	panel.add_child(btn_multi)
 
 func start_game():
 	$MainMenu.queue_free()
@@ -126,10 +151,11 @@ func start_game():
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 func _process(delta):
-	# Камера медленно крутится вокруг города
 	if $MainMenu:
-		menu_camera.look_at(Vector3(0, 0, 0))
-		menu_camera.rotate_y(delta * 0.05)
+		# Красиво летаем вокруг города на фоне
+		var time = Time.get_ticks_msec() / 1000.0
+		menu_camera.position = Vector3(sin(time * 0.2) * 200, 100, cos(time * 0.2) * 200)
+		menu_camera.look_at(Vector3(0, 20, 0))
 	
 	var player = get_tree().get_first_node_in_group("Player")
 	if player and not $MainMenu:

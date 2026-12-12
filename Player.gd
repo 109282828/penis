@@ -22,10 +22,6 @@ var is_dead = false
 var job_system: Node
 var save_system: Node
 
-const FOOD_PRICE = 300
-const CAR_PRICE = 50000
-const RENT_PRICE = 3000
-
 func _ready():
 	camera = $Camera3D
 	
@@ -69,7 +65,6 @@ func _physics_process(delta):
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
 		
-	# ГОЛОД
 	hunger -= 0.5 * delta
 	if hunger <= 0:
 		hunger = 0
@@ -100,54 +95,44 @@ func interact():
 		
 		if target.name.to_lower().contains("car") and not in_car:
 			enter_car(target)
-			
 		elif target.name == "Shop":
-			if money >= FOOD_PRICE:
-				money -= FOOD_PRICE
+			if money >= 300:
+				money -= 300
 				hunger = min(100.0, hunger + 30.0)
-				print("Ты купил еду за ", FOOD_PRICE, " Р. Голод: ", int(hunger))
+				print("Ты купил еду. Голод: ", int(hunger))
 			else:
-				print("Не хватает денег на еду (нужно ", FOOD_PRICE, " Р)!")
-				
+				print("Не хватает денег на еду!")
 		elif target.name == "CarShop":
-			if money >= CAR_PRICE and not has_car:
-				money -= CAR_PRICE
+			if money >= 50000 and not has_car:
+				money -= 50000
 				has_car = true
-				print("Ты купил машину за ", CAR_PRICE, " Р!")
+				print("Ты купил машину за 50000 Р!")
 				var car_scene = load("res://models/car.glb").instantiate()
 				car_scene.position = global_position + Vector3(3, 0, 0)
 				car_scene.set_script(load("res://CarSystem.gd"))
 				get_parent().add_child(car_scene)
-			elif has_car:
-				print("У тебя уже есть машина!")
 			else:
-				print("Не хватает денег на машину (нужно ", CAR_PRICE, " Р)!")
-				
+				print("Не хватает денег или машина уже есть!")
 		elif target.name == "Mall":
 			if target.has_method("interact"):
 				target.interact()
-				
-		elif target.name == "ToiletDoor":
-			in_toilet = not in_toilet
-			print("Ты зашел в туалет." if in_toilet else "Ты вышел из туалета.")
-			
 		elif target.name == "RentDoor":
-			# Аренда квартиры
-			if not has_apartment and money >= RENT_PRICE:
-				money -= RENT_PRICE
+			if not has_apartment and money >= 3000:
+				money -= 3000
 				has_apartment = true
-				print("Ты снял квартиру за ", RENT_PRICE, " Р!")
-			elif has_apartment:
-				print("У тебя уже есть квартира!")
+				print("Ты снял квартиру!")
 			else:
-				print("Не хватает денег на аренду (нужно ", RENT_PRICE, " Р)!")
-				
+				print("Не хватает денег на аренду!")
 		elif target.name == "Bed" and has_apartment:
-			# Сон
 			health = 100
 			hunger = 100
-			print("Ты поспал в кровати. Здоровье и голод восстановлены!")
-			
+			print("Ты поспал.")
+		elif target.name == "Hospital":
+			if target.has_method("interact"):
+				target.interact()
+		elif target.name == "PoliceStation":
+			if target.has_method("interact"):
+				target.interact()
 		elif target.name.to_lower().contains("job"):
 			job_system.start_job("Курьер", 500)
 
@@ -165,3 +150,7 @@ func die():
 	hunger = 100
 	is_dead = false
 	global_position = Vector3(0, 2, 50)
+
+func go_to_jail():
+	print("Ты арестован! Тебя везут в участок.")
+	global_position = Vector3(500, 2, 500) # Телепорт в тюрьму

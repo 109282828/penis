@@ -1,0 +1,94 @@
+extends CharacterBody3D
+
+const SPEED = 5.0
+const JUMP_VELOCITY = 4.5
+var mouse_sensitivity = 0.002
+var camera: Camera3D
+
+var health = 100
+var food = 0
+var money = 500
+var wanted = 0
+
+func _ready():
+	camera = $Camera3D
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+func _input(event):
+	if event is InputEventMouseMotion:
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		camera.rotate_x(-event.relative.y * mouse_sensitivity)
+		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
+
+func _physics_process(delta):
+	if not is_on_floor():
+		velocity.y -= 9.8 * delta
+
+	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
+		velocity.y = JUMP_VELOCITY
+
+	var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	var direction = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	if direction:
+		velocity.x = direction.x * SPEED
+		velocity.z = direction.z * SPEED
+	else:
+		velocity.x = move_toward(velocity.x, 0, SPEED)
+		velocity.z = move_toward(velocity.z, 0, SPEED)
+
+	move_and_slide()
+	
+	# Восстановление здоровья (пассивное, чтобы не сдохнуть)
+	if health < 100:
+		health += 0.1 * delta
+		if health > 100: health = 100
+
+func _unhandled_input(event):
+	# Нажатие E - взаимодействие/удар
+	if event.is_action_pressed("interact"):
+		interact()
+	# Нажатие F - съесть еду
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F:
+		eat_food()
+
+func interact():
+	var space_state = get_world_3d().direct_space_state
+	var query = PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * 3.0)
+	query.exclude = [self.get_rid()]
+	var result = space_state.intersect_ray(query)
+	
+	if result:
+		var target = result.collider
+		if target.has_method("take_damage"):
+			target.take_damage(20)
+			wanted = 2
+			print("Ты ударил NPC! Полиция в пути.")
+			await get_tree().create_timer(5.0).timeout
+			if wanted > 0:
+				go_to_jail()
+		elif target.name == "Car":
+			steal_car()
+
+func steal_car():
+	wanted = 3
+	print("Ты угнал машину! Полиция в пути.")
+	await get_tree().create_timer(5.0).timeout
+	if wanted > 0:
+		go_to_jail()
+
+func go_to_jail():
+	print("ТЫ В ТЮРЬМЕ")
+	money -= 1000
+	if money < 0: money = 0
+	health = 100
+	wanted = 0
+	print("Вышел из тюрьмы. Остаток денег: ", money)
+
+func eat_food():
+	if food > 0:
+		food -= 1
+		health += 20
+		if health > 100: health = 100
+		print("Ты поел. Здоровье: ", health)
+	else:
+		print("Нет еды!")

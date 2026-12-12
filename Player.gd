@@ -12,6 +12,7 @@ var money = 500
 var wanted = 0
 var in_jail = false
 var grade = 5
+var reputation = 0 # Репутация от одежды
 
 var in_car = false
 var current_car = null
@@ -56,13 +57,12 @@ func _physics_process(delta):
 			health += 0.1 * delta
 			if health > 100: health = 100
 	
-	# Бизнес приносит пассивный доход
 	if has_business:
 		business_timer += delta
-		if business_timer >= 10.0: # Каждые 10 секунд
-			money += 100
+		if business_timer >= 10.0:
+			money += 100 + (reputation * 10) # Бизнес приносит больше с репутацией
 			business_timer = 0.0
-			print("Бизнес принес 100 рублей!")
+			print("Бизнес принес деньги!")
 
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
@@ -100,13 +100,22 @@ func interact():
 			go_to_school()
 		elif target.name == "Business":
 			open_business()
+		elif target.name == "ClothesShop":
+			buy_clothes()
+		elif target.name == "CarShop":
+			buy_car()
 
 func enter_car(car):
 	in_car = true
 	current_car = car
 	car.is_occupied = true
-	wanted = 3
-	print("Ты угнал машину! Полиция в пути.")
+	# Если машина твоя (купленная), то розыска нет
+	if car.get_meta("owned", false):
+		wanted = 0
+		print("Ты сел в свою машину.")
+	else:
+		wanted = 3
+		print("Ты угнал машину! Полиция в пути.")
 	
 	camera.reparent(car)
 	camera.position = Vector3(0, 1.5, 0)
@@ -128,20 +137,40 @@ func open_business():
 	if money >= 5000:
 		money -= 5000
 		has_business = true
-		print("Ты открыл бизнес! Теперь ты будешь получать пассивный доход.")
+		print("Ты открыл бизнес!")
 	else:
 		print("Не хватает денег на бизнес!")
+
+func buy_clothes():
+	if money >= 1000:
+		money -= 1000
+		reputation += 1
+		print("Ты купил стильную одежду. Репутация: ", reputation)
+	else:
+		print("Не хватает денег на одежду!")
+
+func buy_car():
+	if money >= 3000:
+		money -= 3000
+		print("Ты купил машину! Она стоит у бизнес-центра.")
+		# Находим тачку на карте и делаем ее "своей"
+		var car = get_parent().get_node("Car")
+		if car:
+			car.set_meta("owned", true)
+			print("Теперь это твоя машина. Садись без розыска.")
+	else:
+		print("Не хватает денег на машину!")
 
 func go_to_school():
 	if hunger < 20 or health < 20:
 		print("Ты слишком слаб для школы.")
 		return
-	print("Ты пошел в школу. Оценка: ", grade)
+	print("Ты пошел в школу.")
 	if grade < 2:
-		print("Мама будет ругаться.")
+		print("Мама будет ругаться!")
 		health -= 10
 	else:
-		print("Ты молодец. Мама довольна.")
+		print("Ты молодец.")
 
 func call_police():
 	print("Ты достал телефон и вызвал полицию.")
@@ -160,14 +189,12 @@ func go_to_jail():
 	in_jail = true
 	print("ТЫ В ТЮРЬМЕ")
 	if money >= 500 and wanted > 0:
-		print("Нажми B, чтобы дать взятку (500Р) и выйти.")
-		# Ждем 5 секунд на реакцию
+		print("Нажми B, чтобы дать взятку (500Р).")
 		await get_tree().create_timer(5.0).timeout
-		if wanted == 0: # Если дал взятку, розыск сброшен
+		if wanted == 0:
 			in_jail = false
 			return
 	
-	# Если взятку не дал
 	money -= 1000
 	if money < 0: money = 0
 	health = 100

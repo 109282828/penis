@@ -38,12 +38,10 @@ func _physics_process(delta):
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
 		
-	# ЛОГИКА КУРЕНИЯ
 	if is_smoking:
 		smoke_timer -= delta
 		if smoke_timer <= 0:
 			is_smoking = false
-			print("Сигарета потухла.")
 			if in_toilet and not is_hidden:
 				caught_by_principal()
 
@@ -52,6 +50,33 @@ func _input(event):
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		camera.rotate_x(-event.relative.y * mouse_sensitivity)
 		camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
+		
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not in_car:
+		shoot()
+
+func shoot():
+	var space_state = get_world_3d().direct_space_state
+	var query = PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * 100)
+	query.exclude = [self.get_rid()]
+	var result = space_state.intersect_ray(query)
+	
+	if result:
+		var target = result.collider
+		var hit_pos = result.position
+		
+		if target.has_method("take_damage"):
+			# Проверяем, нажата ли кнопка Shift (стрельба по ногам)
+			var body_part = "body"
+			if Input.is_key_pressed(KEY_SHIFT):
+				body_part = "leg"
+			
+			target.take_damage(30, -camera.global_transform.basis.z * 5, body_part)
+			wanted += 1 # За убийство/стрельбу дают розыск
+			print("Ты выстрелил! Розыск: ", wanted)
+		elif target.name.to_lower().contains("window"):
+			var car = target.get_parent()
+			if car.has_method("shoot_window"):
+				car.shoot_window()
 
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
@@ -62,43 +87,5 @@ func _unhandled_input(event):
 func start_smoking():
 	if not is_smoking:
 		is_smoking = true
-		smoke_timer = 10.0 # Для теста 10 сек
+		smoke_timer = 10.0
 		print("Ты закурил...")
-		if is_hidden:
-			print("Ты куришь, спрятавшись за кабинкой. Тебя не видно!")
-
-func interact():
-	var space_state = get_world_3d().direct_space_state
-	var query = PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * 3.0)
-	query.exclude = [self.get_rid()]
-	var result = space_state.intersect_ray(query)
-	
-	if result:
-		var target = result.collider
-		if target.name.to_lower().contains("car") and not in_car:
-			enter_car(target)
-		elif target.name == "ToiletDoor":
-			in_toilet = not in_toilet
-			print("Ты зашел в туалет." if in_toilet else "Ты вышел из туалета.")
-		elif target.name == "ToiletCabin":
-			is_hidden = not is_hidden
-			print("Ты спрятался за кабинкой." if is_hidden else "Ты вышел из-за кабинки.")
-
-func enter_car(car):
-	in_car = true
-	current_car = car
-	car.is_occupied = true
-	camera.reparent(car)
-	camera.position = Vector3(0, 1.5, 0)
-
-func caught_by_principal():
-	print("=== ДИРЕКТОР ПОЙМАЛ ТЕБЯ ===")
-	await get_tree().create_timer(1.0).timeout
-	print("Он ведет тебя в кабинет и вызывает маму...")
-	await get_tree().create_timer(2.0).timeout
-	print("Мама приехала и отпиздила тебя ремнем!")
-	health -= 30
-	wanted = 0
-	in_toilet = false
-	is_hidden = false
-	global_position = Vector3(0, 2, 50) # Возврат домой

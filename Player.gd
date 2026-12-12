@@ -11,6 +11,7 @@ var wanted = 0
 var in_jail = false
 var on_bike = false
 var current_bike = null
+var grade = 5
 
 func _ready():
 	camera = $Camera3D
@@ -44,8 +45,8 @@ func interact():
 	
 	if result:
 		var target = result.collider
-		if target.name == "HomeDoor":
-			get_tree().change_scene_to_file("res://HomeInterior.tscn")
+		if target.name == "SchoolDoor":
+			get_tree().change_scene_to_file("res://SchoolInterior.tscn")
 		elif target.name == "Bike":
 			if not on_bike:
 				on_bike = true
@@ -53,3 +54,9 @@ func interact():
 			else:
 				on_bike = false
 				current_bike = null
+
+func go_to_jail():
+	in_jail = true
+	wanted = 0
+	print("Ты арестован. Тебя везут в участок.")
+	get_tree().change_scene_to_file("res://Prison.tscn")

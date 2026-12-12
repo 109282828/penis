@@ -7,7 +7,6 @@ var mouse_sensitivity = 0.002
 var camera: Camera3D
 
 var health = 100.0
-var hunger = 100.0
 var money = 1000
 var wanted = 0
 var in_jail = false
@@ -17,30 +16,25 @@ var current_slot = 0
 
 # РАБОТА
 var current_job = "Безработный"
-var job_salary = 0
 var is_working = false
-var work_location = Vector3.ZERO
-var work_timer = 0.0
-var delivery_points = []
-var delivery_index = 0
 
 # ВЗЛОМ
+var in_apartment = false
+var loot_bag = [] # Рюкзак с вещами
 var is_hacking = false
-var hack_progress = 0.0
 
 func _ready():
 	camera = $Camera3D
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	var inv_ui = CanvasLayer.new()
-	inv_ui.set_script(load("res://InventoryUI.gd"))
-	add_child(inv_ui)
-	var phone = Node3D.new()
-	phone.set_script(load("res://Phone.gd"))
-	phone.name = "Phone"
-	add_child(phone)
+	
+	# Добавляем UI взлома
+	var lock_ui = CanvasLayer.new()
+	lock_ui.set_script(load("res://Lockpick.gd"))
+	lock_ui.name = "LockpickUI"
+	add_child(lock_ui)
 
 func _physics_process(delta):
-	if not on_bike:
+	if not on_bike and not in_apartment:
 		if not is_on_floor():
 			velocity.y -= 9.8 * delta
 		if Input.is_action_just_pressed("ui_accept") and is_on_floor():
@@ -54,34 +48,26 @@ func _physics_process(delta):
 			velocity.x = move_toward(velocity.x, 0, SPEED)
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
-	else:
+	elif in_apartment:
+		# Движение внутри квартиры (та же логика, но без гравитации если надо)
+		if not is_on_floor():
+			velocity.y -= 9.8 * delta
 		var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 		var direction = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 		if direction:
-			velocity.x = direction.x * BIKE_SPEED
-			velocity.z = direction.z * BIKE_SPEED
+			velocity.x = direction.x * SPEED
+			velocity.z = direction.z * SPEED
 		else:
-			velocity.x = move_toward(velocity.x, 0, BIKE_SPEED)
-			velocity.z = move_toward(velocity.z, 0, BIKE_SPEED)
+			velocity.x = move_toward(velocity.x, 0, SPEED)
+			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
-		if current_bike:
-			current_bike.global_position = global_position + Vector3(0, -0.5, 0)
-
-	# ЛОГИКА ВЗЛОМА
-	if is_hacking:
-		hack_progress += delta
-		print("Взлом: ", int(hack_progress), "%")
-		if hack_progress >= 3.0: # 3 секунды на взлом
-			is_hacking = false
-			money += 500
-			wanted += 1
-			print("Ты взломал квартиру! Украл вещи на 500 Р. Тебя ищет полиция!")
-			if wanted >= 3:
-				arrest_player()
 
 func _unhandled_input(event):
 	if event.is_action_pressed("interact"):
 		interact()
+	# Закрыть квартиру и выйти
+	if event is InputEventKey and event.pressed and event.keycode == KEY_B and in_apartment:
+		exit_apartment()
 
 func interact():
 	var space_state = get_world_3d().direct_space_state
@@ -100,16 +86,28 @@ func interact():
 				current_bike = null
 		elif target.name == "ApartmentDoor" and not is_hacking:
 			is_hacking = true
-			print("Ты начал взлом двери. Жди 3 секунды...")
+			get_node("LockpickUI").start_pick() # Запускаем мини-игру
+		elif target.name == "Loot" and in_apartment:
+			loot_bag.append(target.get_meta("item_name", "Хлам"))
+			print("Ты взял: ", target.get_meta("item_name", "Хлам"))
+			target.queue_free() # Удаляем предмет с карты
 
-func arrest_player():
-	in_jail = true
-	wanted = 0
-	print("=== ТЕБЯ АРЕСТОВАЛИ ===")
-	print("Ты в полицейском участке. Жди маму (2 минуты)...")
-	# Через 2 минуты мама забирает
-	await get_tree().create_timer(120.0).timeout
-	in_jail = false
-	print("Мама забрала тебя из участка. Она зла.")
-	health -= 20
-	print("Дома мама тебя отпиздила. Здоровье: ", health)
+func enter_apartment():
+	is_hacking = false
+	in_apartment = true
+	print("Ты внутри квартиры. Собирай вещи (F) и выходи (B).")
+	# Телепортируем камеру в "интерьер квартиры"
+	global_position = Vector3(0, 100, 0) # Условная точка интерьера
+	# В реальности здесь нужно загрузить другую сцену, но пока так
+
+func fail_lockpick():
+	is_hacking = false
+	wanted += 1
+	print("Тебя заметили! Розыск +1.")
+
+func exit_apartment():
+	in_apartment = false
+	print("Ты вышел из квартиры. В рюкзаке: ", loot_bag)
+	# Возвращаемся обратно
+	global_position = Vector3(-50, 2, -50)
+	# Тут можно сохранить лут в деньги (если в ломбарде)

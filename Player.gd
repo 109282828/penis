@@ -21,26 +21,26 @@ var is_dead = false
 var job_system: Node
 var save_system: Node
 
+# ЦЕНЫ ПО РФ
+const FOOD_PRICE = 300 # Обед в кафе
+const CAR_PRICE = 50000 # Покупка машины (в игре дешевле)
+const RENT_PRICE = 3000 # Аренда квартиры за день
+
 func _ready():
 	camera = $Camera3D
-	
-	# Добавляем сохранение
 	save_system = Node.new()
 	save_system.set_script(load("res://SaveSystem.gd"))
 	add_child(save_system)
 	save_system.load_game(self)
 	
-	# Полоски здоровья
 	var stats_ui = CanvasLayer.new()
 	stats_ui.set_script(load("res://StatsUI.gd"))
 	add_child(stats_ui)
 	
-	# Затемнение
 	var fade = CanvasLayer.new()
 	fade.set_script(load("res://FadeScreen.gd"))
 	add_child(fade)
 	
-	# Работа
 	job_system = Node.new()
 	job_system.set_script(load("res://JobSystem.gd"))
 	add_child(job_system)
@@ -68,7 +68,6 @@ func _physics_process(delta):
 			velocity.z = move_toward(velocity.z, 0, SPEED)
 		move_and_slide()
 		
-	# Голод
 	hunger -= 0.5 * delta
 	if hunger <= 0:
 		hunger = 0
@@ -100,18 +99,17 @@ func interact():
 		if target.name.to_lower().contains("car") and not in_car:
 			enter_car(target)
 		elif target.name == "Shop":
-			if money >= 100:
-				money -= 100
+			if money >= FOOD_PRICE:
+				money -= FOOD_PRICE
 				hunger = min(100.0, hunger + 30.0)
-				print("Ты купил еду. Голод: ", hunger)
+				print("Ты купил еду за ", FOOD_PRICE, " Р. Голод: ", int(hunger))
 			else:
-				print("Не хватает денег!")
+				print("Не хватает денег на еду (нужно ", FOOD_PRICE, " Р)!")
 		elif target.name == "CarShop":
-			if money >= 5000 and not has_car:
-				money -= 5000
+			if money >= CAR_PRICE and not has_car:
+				money -= CAR_PRICE
 				has_car = true
-				print("Ты купил машину за 5000 Р!")
-				# Спавним купленную машину рядом
+				print("Ты купил машину за ", CAR_PRICE, " Р!")
 				var car_scene = load("res://models/car.glb").instantiate()
 				car_scene.position = global_position + Vector3(3, 0, 0)
 				car_scene.set_script(load("res://CarSystem.gd"))
@@ -119,7 +117,7 @@ func interact():
 			elif has_car:
 				print("У тебя уже есть машина!")
 			else:
-				print("Не хватает денег на машину (нужно 5000)!")
+				print("Не хватает денег на машину (нужно ", CAR_PRICE, " Р)!")
 
 func enter_car(car):
 	in_car = true
